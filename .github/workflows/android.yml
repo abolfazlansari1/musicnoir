@@ -23,7 +23,20 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.9
+      - name: Prepare signing key
+        env:
+          KS_B64: ${{ secrets.NOIR_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/noir.jks"
+            echo "NOIR_KEYSTORE_FILE=$RUNNER_TEMP/noir.jks" >> "$GITHUB_ENV"
+            echo "Using private release key"
+          else
+            echo "No private key configured, using legacy key"
+          fi
       - name: Build APK
+        env:
+          NOIR_KEY_PASSWORD: ${{ secrets.NOIR_KEY_PASSWORD }}
         run: gradle --no-daemon assembleRelease
       - name: Upload APK
         uses: actions/upload-artifact@v4

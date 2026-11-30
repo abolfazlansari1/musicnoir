@@ -20,10 +20,20 @@ android {
     // One fixed key for every build, so a new APK always updates the installed one in place.
     signingConfigs {
         create("noir") {
-            storeFile = file("noir-release.jks")
-            storePassword = "noirmusic"
-            keyAlias = "noir"
-            keyPassword = "noirmusic"
+            // CI injects the private release key through environment variables (GitHub secrets).
+            val keyFromEnv = System.getenv("NOIR_KEYSTORE_FILE")?.let { file(it) }?.takeIf { it.exists() }
+            if (keyFromEnv != null) {
+                storeFile = keyFromEnv
+                storePassword = System.getenv("NOIR_KEY_PASSWORD")
+                keyAlias = "noir"
+                keyPassword = System.getenv("NOIR_KEY_PASSWORD")
+            } else {
+                // Legacy key, used only until the private key secrets are configured.
+                storeFile = file("noir-release.jks")
+                storePassword = "noirmusic"
+                keyAlias = "noir"
+                keyPassword = "noirmusic"
+            }
         }
     }
 
