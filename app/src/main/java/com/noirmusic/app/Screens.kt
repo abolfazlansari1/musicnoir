@@ -269,9 +269,9 @@ fun LibraryScreen(states: ListStates, sub: Int, onSub: (Int) -> Unit) {
     Column(Modifier.fillMaxSize()) {
         ScreenTitle("Library")
         Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            FeatureCard("Favorites", vm.favoriteTracks.size.toString(), Icons.Rounded.Star, CardViolet, Modifier.weight(1f)) { ui.navigate(Route.Favorites) }
-            FeatureCard("Playlists", vm.playlists.size.toString(), Icons.Rounded.QueueMusic, CardTeal, Modifier.weight(1f)) { ui.navigate(Route.Playlists) }
-            FeatureCard("Recent", vm.recentTracks.size.toString(), Icons.Rounded.History, CardAmber, Modifier.weight(1f), art = vm.recentTracks.firstOrNull()) { ui.navigate(Route.Recent) }
+            FeatureCard("Favorites", vm.favoriteTracks.size.takeIf { it > 0 }?.toString(), Icons.Rounded.Star, CardViolet, Modifier.weight(1f)) { ui.navigate(Route.Favorites) }
+            FeatureCard("Playlists", vm.playlists.size.takeIf { it > 0 }?.toString(), Icons.Rounded.QueueMusic, CardTeal, Modifier.weight(1f)) { ui.navigate(Route.Playlists) }
+            FeatureCard("Recent", vm.recentTracks.size.takeIf { it > 0 }?.toString(), Icons.Rounded.History, CardAmber, Modifier.weight(1f), art = vm.recentTracks.firstOrNull()) { ui.navigate(Route.Recent) }
         }
         Spacer(Modifier.height(14.dp))
         LazyRow(flingBehavior = rememberSmoothFling(), contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
