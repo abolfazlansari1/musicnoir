@@ -255,23 +255,23 @@ fun ShuffleRow(onShuffle: () -> Unit, subtitle: String? = null, modifier: Modifi
     }
 }
 
-/** Compact gradient shortcut card: icon on top, label at the bottom, optional faded artwork behind. */
+/** Compact, wide gradient shortcut card: icon and count on top, label at the bottom, optional faded artwork behind. */
 @Composable
 fun FeatureCard(title: String, subtitle: String?, icon: ImageVector, base: Color, modifier: Modifier = Modifier, art: MusicTrack? = null, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(20.dp)
+    val shape = RoundedCornerShape(18.dp)
     Box(
-        modifier.height(96.dp).clip(shape)
-            .background(Brush.linearGradient(listOf(base, androidx.compose.ui.graphics.lerp(base, Color.Black, .38f))))
+        modifier.height(66.dp).clip(shape)
+            .background(Brush.linearGradient(listOf(base, androidx.compose.ui.graphics.lerp(base, Color.Black, .4f))))
+            .border(1.dp, Color.White.copy(alpha = .10f), shape)
             .bounceClick(onClick = onClick)
     ) {
-        if (art != null) Artwork(art, Modifier.fillMaxSize().graphicsLayer { alpha = .28f }, px = 160, corner = 0.dp)
-        Column(Modifier.fillMaxSize().padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 10.dp), verticalArrangement = Arrangement.SpaceBetween) {
-            Icon(icon, null, tint = Color.White, modifier = Modifier.size(22.dp))
-            Column {
-                Text(title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (subtitle != null) Text(subtitle, color = Color.White.copy(alpha = .72f), fontSize = 11.sp, maxLines = 1)
-            }
+        if (art != null) Artwork(art, Modifier.fillMaxSize().graphicsLayer { alpha = .26f }, px = 160, corner = 0.dp)
+        Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(icon, null, tint = Color.White, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.weight(1f))
+            if (subtitle != null) Text(subtitle, color = Color.White.copy(alpha = .75f), fontSize = 11.sp, maxLines = 1)
         }
+        Text(title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.align(Alignment.BottomStart).padding(start = 12.dp, bottom = 9.dp, end = 12.dp))
     }
 }
 
