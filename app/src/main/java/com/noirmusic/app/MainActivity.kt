@@ -1,5 +1,6 @@
 package com.noirmusic.app
 
+import androidx.compose.foundation.layout.requiredSize
 import kotlinx.coroutines.launch
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.material.icons.rounded.MusicNote
@@ -331,14 +332,14 @@ private fun SplashOverlay() {
             .pointerInput(Unit) {},
         contentAlignment = Alignment.Center
     ) {
-        androidx.compose.foundation.Canvas(Modifier.size(360.dp)) {
-            for (k in 0..2) {
-                val p = (ripple + k / 3f) % 1f
-                drawCircle(accent.copy(alpha = (1f - p) * .28f), radius = (62.dp.toPx()) + p * 110.dp.toPx(), style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.5.dp.toPx()))
-            }
-        }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Box(Modifier.size(132.dp), contentAlignment = Alignment.Center) {
+            androidx.compose.foundation.Canvas(Modifier.requiredSize(360.dp)) {
+                for (k in 0..2) {
+                    val p = (ripple + k / 3f) % 1f
+                    drawCircle(accent.copy(alpha = (1f - p) * .28f), radius = (62.dp.toPx()) + p * 110.dp.toPx(), style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.5.dp.toPx()))
+                }
+            }
                 androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
                     val stroke = 4.dp.toPx()
                     drawCircle(Color.White.copy(alpha = .06f), radius = size.minDimension / 2 - stroke, style = androidx.compose.ui.graphics.drawscope.Stroke(stroke))
