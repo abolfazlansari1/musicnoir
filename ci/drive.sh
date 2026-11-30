@@ -4,6 +4,12 @@ mkdir -p shots
 S() { sleep ${2:-2}; adb exec-out screencap -p > shots/$1.png; }
 T() { python3 ci/tap.py "$@"; }
 adb wait-for-device
+# Store screenshots: 1080x1920 (9:16), gesture navigation, clean status bar
+adb shell wm size 1080x1920; adb shell wm density 420
+adb shell cmd overlay enable com.android.internal.systemui.navbar.gestural >/dev/null 2>&1
+adb shell settings put global sysui_demo_allowed 1
+D() { adb shell am broadcast -a com.android.systemui.demo -e command "$@" >/dev/null 2>&1; }
+D enter; D clock -e hhmm 1200; D battery -e level 100 -e plugged false; D network -e wifi show -e level 4; D network -e mobile show -e datatype none -e level 4; D notifications -e visible false
 adb shell settings put global window_animation_scale 0; adb shell settings put global transition_animation_scale 0; adb shell settings put global animator_duration_scale 0
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 adb shell mkdir -p /sdcard/Music/Noir
