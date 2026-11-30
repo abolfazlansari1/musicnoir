@@ -29,7 +29,6 @@ T "Library"; S 03_library_songs
 T "Albums"; S 04_library_albums
 T "Artists"; S 05_library_artists
 T "Folders"; S 06_library_folders
-T "Playlists"; S 07_library_playlists
 T "Songs"; sleep 1
 T "Afterglow"; S 08_mini_player 3
 T "Next" 0 -420 0; S 09_now_playing 3
