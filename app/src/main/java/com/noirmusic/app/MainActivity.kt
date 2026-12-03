@@ -1,5 +1,9 @@
 package com.noirmusic.app
 
+import androidx.compose.ui.draw.shadow
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.layout.requiredSize
 import kotlinx.coroutines.launch
@@ -273,23 +277,34 @@ private fun NoirRoot(vm: PlayerViewModel) {
 @Composable
 private fun NoirNavBar(selected: Int, onMain: Boolean, onSelect: (Int) -> Unit) {
     val items = listOf("Home" to Icons.Rounded.Home, "Library" to Icons.Rounded.LibraryMusic, "Search" to Icons.Rounded.Search, "Settings" to Icons.Rounded.Settings)
-    Column(Modifier.fillMaxWidth().background(N.bg)) {
-        HorizontalDivider(color = Color.White.copy(alpha = .06f))
-        Row(Modifier.fillMaxWidth().navigationBarsPadding().height(64.dp)) {
-            items.forEachIndexed { i, (label, icon) ->
-                val sel = onMain && selected == i
-                val tint by animateColorAsState(if (sel) N.accent else N.muted, tween(200), label = "navtint")
-                val pill by animateFloatAsState(if (sel) 1f else 0f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMedium), label = "navpill")
-                Column(
-                    Modifier.weight(1f).fillMaxHeight()
-                        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onSelect(i) },
-                    verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Box(
-                        Modifier.width(60.dp).height(30.dp).clip(RoundedCornerShape(15.dp)).background(N.accent.copy(alpha = .17f * pill)),
-                        contentAlignment = Alignment.Center
-                    ) { Icon(icon, label, tint = tint, modifier = Modifier.size(24.dp).graphicsLayer { scaleX = 1f + .1f * pill; scaleY = 1f + .1f * pill }) }
-                    Text(label, color = tint, fontSize = 11.sp, fontWeight = if (sel) FontWeight.SemiBold else FontWeight.Medium, modifier = Modifier.padding(top = 2.dp))
+    val shape = RoundedCornerShape(32.dp)
+    Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 10.dp)) {
+        BoxWithConstraints(
+            Modifier.fillMaxWidth().height(66.dp)
+                .shadow(16.dp, shape, ambientColor = Color.Black, spotColor = Color.Black)
+                .clip(shape).background(N.panel).border(1.dp, Color.White.copy(alpha = .08f), shape)
+        ) {
+            val itemW = maxWidth / items.size
+            val x by animateDpAsState(itemW * selected, spring(Spring.DampingRatioLowBouncy, Spring.StiffnessMediumLow), label = "navx")
+            val show by animateFloatAsState(if (onMain) 1f else 0f, tween(220), label = "navshow")
+            Box(
+                Modifier.offset(x = x).width(itemW).fillMaxHeight().padding(6.dp)
+                    .graphicsLayer { alpha = show; scaleX = .9f + .1f * show; scaleY = .9f + .1f * show }
+                    .clip(RoundedCornerShape(26.dp)).background(N.accent.copy(alpha = .18f))
+            )
+            Row(Modifier.fillMaxSize()) {
+                items.forEachIndexed { i, (label, icon) ->
+                    val sel = onMain && selected == i
+                    val tint by animateColorAsState(if (sel) N.accent else N.muted, tween(220), label = "navtint")
+                    val lift by animateFloatAsState(if (sel) 1f else 0f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMedium), label = "navlift")
+                    Column(
+                        Modifier.weight(1f).fillMaxHeight()
+                            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onSelect(i) },
+                        verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Icon(icon, label, tint = tint, modifier = Modifier.size(24.dp).graphicsLayer { val k = 1f + .14f * lift; scaleX = k; scaleY = k; translationY = -2.dp.toPx() * lift })
+                        Text(label, color = tint, fontSize = 11.sp, fontWeight = if (sel) FontWeight.SemiBold else FontWeight.Medium, modifier = Modifier.padding(top = 3.dp))
+                    }
                 }
             }
         }

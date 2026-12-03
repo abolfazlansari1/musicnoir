@@ -345,8 +345,8 @@ fun FavoriteButton(favorite: Boolean, onClick: () -> Unit, modifier: Modifier = 
 
 /** Fades and slides an item in once when it first appears; the delay grows with its position so lists cascade in. */
 @Composable
-fun Modifier.staggerIn(index: Int, maxStagger: Int = 9): Modifier {
-    val p = remember { androidx.compose.animation.core.Animatable(if (index < 14) 0f else 1f) }
+fun Modifier.staggerIn(index: Int, maxStagger: Int = 5): Modifier {
+    val p = remember { androidx.compose.animation.core.Animatable(if (index < 6) 0f else 1f) }
     LaunchedEffect(Unit) {
         if (p.value < 1f) { delay(index.coerceAtMost(maxStagger) * 40L); p.animateTo(1f, tween(420, easing = androidx.compose.animation.core.FastOutSlowInEasing)) }
     }

@@ -163,7 +163,7 @@ fun HomeScreen(state: LazyListState) {
             item {
                 val list = vm.recentTracks.take(15)
                 LazyRow(flingBehavior = rememberSmoothFling(), contentPadding = PaddingValues(horizontal = 18.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    itemsIndexed(list, key = { _, t -> "r${t.id}" }) { i, t -> TrackCard(t, t.id == currentId) { vm.play(list, i) } }
+                    itemsIndexed(list, key = { _, t -> "r${t.id}" }) { i, t -> Box(Modifier.staggerIn(i)) { TrackCard(t, t.id == currentId) { vm.play(list, i) } } }
                 }
             }
         }
@@ -171,7 +171,7 @@ fun HomeScreen(state: LazyListState) {
         item {
             val list = vm.recentlyAdded.take(15)
             LazyRow(flingBehavior = rememberSmoothFling(), contentPadding = PaddingValues(horizontal = 18.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                itemsIndexed(list, key = { _, t -> "a${t.id}" }) { i, t -> TrackCard(t, t.id == currentId) { vm.play(list, i) } }
+                itemsIndexed(list, key = { _, t -> "a${t.id}" }) { i, t -> Box(Modifier.staggerIn(i)) { TrackCard(t, t.id == currentId) { vm.play(list, i) } } }
             }
         }
         if (vm.albums.isNotEmpty()) {
