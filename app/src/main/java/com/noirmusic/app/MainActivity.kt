@@ -1,5 +1,10 @@
 package com.noirmusic.app
 
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.draw.shadow
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.layout.offset
@@ -334,55 +339,82 @@ private fun ToastHost(vm: PlayerViewModel, expanded: Boolean, modifier: Modifier
 
 @Composable
 private fun SplashOverlay() {
-    val accent = N.accent
-    val soft = N.accentSoft
-    val rose = Color(0xFFFF7AB6)
-    val sweep = remember { androidx.compose.animation.core.Animatable(0f) }
-    val appear = remember { androidx.compose.animation.core.Animatable(0f) }
+    val violet = Color(0xFF9B5CFF)
+    val pink = Color(0xFFFF5CD2)
+    val ink = Color(0xFF06020F)
+    val reveal = remember { androidx.compose.animation.core.Animatable(0f) }
+    val ring = remember { androidx.compose.animation.core.Animatable(0f) }
     val note = remember { androidx.compose.animation.core.Animatable(0f) }
+    val title = remember { androidx.compose.animation.core.Animatable(0f) }
     LaunchedEffect(Unit) {
-        launch { sweep.animateTo(1f, tween(1100, easing = FastOutSlowInEasing)) }
-        launch { delay(250); note.animateTo(1f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessLow)) }
-        launch { delay(450); appear.animateTo(1f, tween(700, easing = FastOutSlowInEasing)) }
+        launch { reveal.animateTo(1f, spring(Spring.DampingRatioLowBouncy, Spring.StiffnessLow)) }
+        launch { ring.animateTo(1f, tween(1200, easing = FastOutSlowInEasing)) }
+        launch { delay(380); note.animateTo(1f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessLow)) }
+        launch { delay(650); title.animateTo(1f, tween(700, easing = FastOutSlowInEasing)) }
     }
     val inf = androidx.compose.animation.core.rememberInfiniteTransition(label = "splash")
-    val ripple by inf.animateFloat(0f, 1f, androidx.compose.animation.core.infiniteRepeatable(tween(2400, easing = androidx.compose.animation.core.LinearEasing)), label = "ripple")
+    val spin by inf.animateFloat(0f, 360f, androidx.compose.animation.core.infiniteRepeatable(tween(9000, easing = androidx.compose.animation.core.LinearEasing)), label = "spin")
+    val beat by inf.animateFloat(0f, (2 * Math.PI).toFloat(), androidx.compose.animation.core.infiniteRepeatable(tween(1600, easing = androidx.compose.animation.core.LinearEasing)), label = "beat")
+    val twinkle by inf.animateFloat(0f, (2 * Math.PI).toFloat(), androidx.compose.animation.core.infiniteRepeatable(tween(3200, easing = androidx.compose.animation.core.LinearEasing)), label = "twinkle")
     val shimmer by inf.animateFloat(-1f, 2f, androidx.compose.animation.core.infiniteRepeatable(tween(1500, easing = androidx.compose.animation.core.LinearEasing)), label = "shimmer")
-    Box(
-        Modifier.fillMaxSize().background(Color(0xFF0B0A12))
-            .background(Brush.radialGradient(listOf(accent.copy(alpha = .22f), Color.Transparent), center = androidx.compose.ui.geometry.Offset.Unspecified, radius = 900f))
-            .pointerInput(Unit) {},
-        contentAlignment = Alignment.Center
-    ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(Modifier.size(132.dp), contentAlignment = Alignment.Center) {
-            androidx.compose.foundation.Canvas(Modifier.requiredSize(360.dp)) {
-                for (k in 0..2) {
-                    val p = (ripple + k / 3f) % 1f
-                    drawCircle(accent.copy(alpha = (1f - p) * .28f), radius = (62.dp.toPx()) + p * 110.dp.toPx(), style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.5.dp.toPx()))
-                }
-            }
-                androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
-                    val stroke = 4.dp.toPx()
-                    drawCircle(Color.White.copy(alpha = .06f), radius = size.minDimension / 2 - stroke, style = androidx.compose.ui.graphics.drawscope.Stroke(stroke))
-                    drawArc(
-                        brush = Brush.sweepGradient(listOf(soft, accent, rose, soft)),
-                        startAngle = -90f, sweepAngle = 360f * sweep.value, useCenter = false,
-                        topLeft = androidx.compose.ui.geometry.Offset(stroke, stroke),
-                        size = androidx.compose.ui.geometry.Size(size.width - stroke * 2, size.height - stroke * 2),
-                        style = androidx.compose.ui.graphics.drawscope.Stroke(stroke, cap = androidx.compose.ui.graphics.StrokeCap.Round)
-                    )
-                }
-                Icon(Icons.Rounded.MusicNote, null, tint = soft, modifier = Modifier.size(60.dp).graphicsLayer { scaleX = note.value; scaleY = note.value; alpha = note.value.coerceIn(0f, 1f) })
-            }
-            Spacer(Modifier.height(34.dp))
-            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.graphicsLayer { alpha = appear.value; translationY = (1f - appear.value) * 18f }) {
-                Text("NOIR", color = Color(0xFFF7F4FB), fontSize = 38.sp, fontWeight = FontWeight.Black, letterSpacing = (8 + 10 * (1f - appear.value)).sp)
-                Text("MUSIC PLAYER", color = Color(0xFF9A91AA), fontSize = 11.sp, fontWeight = FontWeight.Medium, letterSpacing = 6.sp, modifier = Modifier.padding(top = 2.dp))
+    val stars = remember { List(26) { Triple(((it * 37) % 100) / 100f, ((it * 61 + 13) % 100) / 100f, (it % 5) * .9f) } }
+
+    Box(Modifier.fillMaxSize().background(ink).pointerInput(Unit) {}, contentAlignment = Alignment.Center) {
+        androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+            // soft violet and pink light pools, like the glass waves in the icon
+            drawCircle(Brush.radialGradient(listOf(violet.copy(alpha = .30f), Color.Transparent), center = Offset(size.width * .15f, size.height * .12f), radius = size.width * .85f), radius = size.width * .85f, center = Offset(size.width * .15f, size.height * .12f))
+            drawCircle(Brush.radialGradient(listOf(pink.copy(alpha = .22f), Color.Transparent), center = Offset(size.width * .95f, size.height * .92f), radius = size.width * .9f), radius = size.width * .9f, center = Offset(size.width * .95f, size.height * .92f))
+            drawCircle(Brush.radialGradient(listOf(violet.copy(alpha = .20f), Color.Transparent), center = Offset(size.width / 2, size.height * .46f), radius = size.width * .8f), radius = size.width * .8f, center = Offset(size.width / 2, size.height * .46f))
+            stars.forEach { (fx, fy, ph) ->
+                val a = (.35f + .65f * (.5f + .5f * kotlin.math.sin(twinkle + ph))) * reveal.value
+                drawCircle(Color.White.copy(alpha = a * .8f), radius = (1.1f + (ph % 1.6f)).dp.toPx(), center = Offset(size.width * fx, size.height * fy))
             }
         }
-        Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 72.dp).width(110.dp).height(3.dp).clip(CircleShape).background(Color.White.copy(alpha = .09f))) {
-            Box(Modifier.fillMaxHeight().fillMaxWidth(.4f).graphicsLayer { translationX = shimmer * size.width * 2.5f }.background(Brush.horizontalGradient(listOf(Color.Transparent, accent, Color.Transparent))))
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(Modifier.size(300.dp).graphicsLayer { val k = .72f + .28f * reveal.value; scaleX = k; scaleY = k; alpha = reveal.value.coerceIn(0f, 1f) }, contentAlignment = Alignment.Center) {
+                androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+                    val c = center
+                    val r = size.minDimension * .40f
+                    // neon glow behind the ring
+                    drawCircle(Brush.radialGradient(listOf(pink.copy(alpha = .30f), violet.copy(alpha = .16f), Color.Transparent), center = c, radius = r * 1.55f), radius = r * 1.55f, center = c)
+                    // vinyl disc with grooves, slowly turning
+                    rotate(spin, c) {
+                        drawCircle(Brush.radialGradient(listOf(Color(0xFF1C0838), Color(0xFF07020F)), center = c, radius = r), radius = r, center = c)
+                        var g = r * .36f
+                        while (g < r * .97f) { drawCircle(Color.White.copy(alpha = .05f), radius = g, center = c, style = Stroke(.8.dp.toPx())); g += 3.4.dp.toPx() }
+                        drawArc(Brush.sweepGradient(listOf(Color.Transparent, violet.copy(alpha = .38f), Color.Transparent, Color.Transparent, pink.copy(alpha = .22f), Color.Transparent), center = c), startAngle = 0f, sweepAngle = 360f, useCenter = false, topLeft = Offset(c.x - r * .98f, c.y - r * .98f), size = androidx.compose.ui.geometry.Size(r * 1.96f, r * 1.96f), style = Stroke(r * .62f))
+                    }
+                    // glowing neon ring that draws itself
+                    val sw = 4.dp.toPx()
+                    val ringBrush = Brush.sweepGradient(listOf(violet, pink, violet, Color(0xFFC9A0FF), violet), center = c)
+                    drawCircle(ringBrush, radius = r, center = c, alpha = .25f * ring.value, style = Stroke(sw * 3.2f))
+                    drawArc(ringBrush, startAngle = -90f, sweepAngle = 360f * ring.value, useCenter = false, topLeft = Offset(c.x - r, c.y - r), size = androidx.compose.ui.geometry.Size(r * 2, r * 2), style = Stroke(sw, cap = StrokeCap.Round))
+                    // waveform bars either side of the note
+                    val bars = 11
+                    for (side in listOf(-1, 1)) for (i in 0 until bars) {
+                        val d = (i + 1) / bars.toFloat()
+                        val env = (1f - d * .55f) * (.35f + .65f * kotlin.math.abs(kotlin.math.sin(beat * 1.0f + i * .7f + if (side > 0) 1.3f else 0f)))
+                        val h = r * .62f * env * note.value
+                        val x = c.x + side * (r * .24f + d * r * .98f)
+                        drawLine(Brush.horizontalGradient(listOf(violet, pink), startX = c.x - r, endX = c.x + r), Offset(x, c.y - h / 2), Offset(x, c.y + h / 2), strokeWidth = 3.dp.toPx(), cap = StrokeCap.Round, alpha = .85f - d * .35f)
+                    }
+                }
+                val noteScale = note.value
+                Icon(
+                    Icons.Rounded.MusicNote, null, tint = Color.White,
+                    modifier = Modifier.size(112.dp)
+                        .graphicsLayer { scaleX = noteScale; scaleY = noteScale; alpha = noteScale.coerceIn(0f, 1f); compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+                        .drawWithContent { drawContent(); drawRect(Brush.linearGradient(listOf(Color(0xFFEAD6FF), violet, pink), start = Offset(0f, 0f), end = Offset(size.width, size.height)), blendMode = androidx.compose.ui.graphics.BlendMode.SrcIn) }
+                )
+            }
+            Spacer(Modifier.height(26.dp))
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.graphicsLayer { alpha = title.value; translationY = (1f - title.value) * 20f }) {
+                Text("NOIR", color = Color(0xFFF7F0FF), fontSize = 40.sp, fontWeight = FontWeight.Black, letterSpacing = (9 + 12 * (1f - title.value)).sp)
+                Text("MUSIC PLAYER", color = Color(0xFFB596E8), fontSize = 11.sp, fontWeight = FontWeight.Medium, letterSpacing = 6.sp, modifier = Modifier.padding(top = 2.dp))
+            }
+        }
+        Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 72.dp).width(110.dp).height(3.dp).clip(CircleShape).background(Color.White.copy(alpha = .08f))) {
+            Box(Modifier.fillMaxHeight().fillMaxWidth(.4f).graphicsLayer { translationX = shimmer * size.width * 2.5f }.background(Brush.horizontalGradient(listOf(Color.Transparent, pink, Color.Transparent))))
         }
     }
 }

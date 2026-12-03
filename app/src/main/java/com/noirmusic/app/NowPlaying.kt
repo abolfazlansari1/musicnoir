@@ -178,7 +178,7 @@ fun NowPlayingScreen(onClose: () -> Unit) {
             Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 ControlIcon(Icons.Rounded.Shuffle, "Shuffle", vm.shuffle) { vm.toggleShuffle() }
                 Icon(Icons.Rounded.SkipPrevious, "Previous", tint = N.text, modifier = Modifier.size(44.dp).clip(CircleShape).bounceClick { vm.previous() }.padding(4.dp))
-                Box(Modifier.size(80.dp).shadow(20.dp, CircleShape, ambientColor = N.accent, spotColor = N.accent).clip(CircleShape).background(N.accent).bounceClick { haptic(); vm.togglePlay() }, contentAlignment = Alignment.Center) {
+                Box(Modifier.size(80.dp).shadow(20.dp, CircleShape, ambientColor = N.accent, spotColor = N.accent).clip(CircleShape).background(Brush.linearGradient(listOf(N.accentSoft, N.accent, androidx.compose.ui.graphics.lerp(N.accent, Color(0xFFFF5CD2), .45f)))).bounceClick { haptic(); vm.togglePlay() }, contentAlignment = Alignment.Center) {
                     PlayPauseIcon(vm.isPlaying, N.onAccent, Modifier.size(42.dp))
                 }
                 Icon(Icons.Rounded.SkipNext, "Next", tint = N.text, modifier = Modifier.size(44.dp).clip(CircleShape).bounceClick { vm.next() }.padding(4.dp))
