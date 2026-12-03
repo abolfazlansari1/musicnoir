@@ -56,13 +56,11 @@ class PlaybackService : MediaSessionService() {
         val fb = CommandButton.Builder(if (fav) CommandButton.ICON_HEART_FILLED else CommandButton.ICON_HEART_UNFILLED)
             .setDisplayName(if (fav) "Remove from favorites" else "Add to favorites").setSessionCommand(cmdFav).build()
         val (icon, name) = when {
-            p.shuffleModeEnabled -> R.drawable.ic_mode_shuffle to "Shuffle"
-            p.repeatMode == Player.REPEAT_MODE_ONE -> R.drawable.ic_mode_repeat_one to "Repeat one"
-            p.repeatMode == Player.REPEAT_MODE_ALL -> R.drawable.ic_mode_repeat to "Repeat all"
-            else -> R.drawable.ic_mode_order to "Play in order"
+            p.shuffleModeEnabled -> CommandButton.ICON_SHUFFLE_ON to "Shuffle"
+            p.repeatMode == Player.REPEAT_MODE_ONE -> CommandButton.ICON_REPEAT_ONE to "Repeat one"
+            else -> CommandButton.ICON_REPEAT_ALL to "Repeat all"
         }
-        val mb = CommandButton.Builder(CommandButton.ICON_UNDEFINED).setCustomIconResId(icon)
-            .setDisplayName(name).setSessionCommand(cmdMode).build()
+        val mb = CommandButton.Builder(icon).setDisplayName(name).setSessionCommand(cmdMode).build()
         return listOf(mb, fb)
     }
 
@@ -88,10 +86,9 @@ class PlaybackService : MediaSessionService() {
                     store.favorites = if (id in f) f - id else f + id
                 }
                 "noir.mode" -> when {
-                    p.shuffleModeEnabled -> { p.shuffleModeEnabled = false; p.repeatMode = Player.REPEAT_MODE_OFF }
-                    p.repeatMode == Player.REPEAT_MODE_OFF -> p.repeatMode = Player.REPEAT_MODE_ALL
-                    p.repeatMode == Player.REPEAT_MODE_ALL -> p.repeatMode = Player.REPEAT_MODE_ONE
-                    else -> { p.repeatMode = Player.REPEAT_MODE_ALL; p.shuffleModeEnabled = true }
+                    p.shuffleModeEnabled -> { p.shuffleModeEnabled = false; p.repeatMode = Player.REPEAT_MODE_ALL }
+                    p.repeatMode == Player.REPEAT_MODE_ONE -> { p.repeatMode = Player.REPEAT_MODE_ALL; p.shuffleModeEnabled = true }
+                    else -> { p.shuffleModeEnabled = false; p.repeatMode = Player.REPEAT_MODE_ONE }
                 }
             }
             refreshLayout()

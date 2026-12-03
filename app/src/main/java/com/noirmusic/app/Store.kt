@@ -51,7 +51,7 @@ class Store(context: Context) {
     var sortKey: Int get() = sp.getInt("sort_key", 0); set(v) { sp.edit().putInt("sort_key", v).apply() }
     var sortAsc: Boolean get() = sp.getBoolean("sort_asc", true); set(v) { sp.edit().putBoolean("sort_asc", v).apply() }
     var shuffle: Boolean get() = sp.getBoolean("shuffle", false); set(v) { sp.edit().putBoolean("shuffle", v).apply() }
-    var repeat: Int get() = sp.getInt("repeat", 0); set(v) { sp.edit().putInt("repeat", v).apply() }
+    var repeat: Int get() = sp.getInt("repeat", 2); set(v) { sp.edit().putInt("repeat", v).apply() }
     var speed: Float get() = sp.getFloat("speed", 1f); set(v) { sp.edit().putFloat("speed", v).apply() }
     var pitch: Float get() = sp.getFloat("pitch", 1f); set(v) { sp.edit().putFloat("pitch", v).apply() }
 
