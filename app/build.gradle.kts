@@ -14,7 +14,7 @@ android {
         targetSdk = 35
         // CI run number keeps versionCode increasing so every build installs as an update.
         versionCode = (System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 0) + 100
-        versionName = "3.13.0"
+        versionName = "3.13.1"
     }
 
     buildTypes {

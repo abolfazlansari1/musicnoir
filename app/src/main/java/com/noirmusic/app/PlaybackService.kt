@@ -47,8 +47,7 @@ class PlaybackService : MediaSessionService() {
     }
 
     private val cmdFav = SessionCommand("noir.fav", Bundle.EMPTY)
-    private val cmdShuffle = SessionCommand("noir.shuffle", Bundle.EMPTY)
-    private val cmdRepeat = SessionCommand("noir.repeat", Bundle.EMPTY)
+    private val cmdMode = SessionCommand("noir.mode", Bundle.EMPTY)
 
     private fun buildLayout(): List<CommandButton> {
         val p = player ?: return emptyList()
@@ -56,15 +55,15 @@ class PlaybackService : MediaSessionService() {
         val fav = id != null && id in store.favorites
         val fb = CommandButton.Builder(if (fav) CommandButton.ICON_HEART_FILLED else CommandButton.ICON_HEART_UNFILLED)
             .setDisplayName(if (fav) "Remove from favorites" else "Add to favorites").setSessionCommand(cmdFav).build()
-        val sb = CommandButton.Builder(if (p.shuffleModeEnabled) CommandButton.ICON_SHUFFLE_ON else CommandButton.ICON_SHUFFLE_OFF)
-            .setDisplayName(if (p.shuffleModeEnabled) "Shuffle on" else "Shuffle off").setSessionCommand(cmdShuffle).build()
-        val ri = when (p.repeatMode) {
-            Player.REPEAT_MODE_ONE -> CommandButton.ICON_REPEAT_ONE
-            Player.REPEAT_MODE_ALL -> CommandButton.ICON_REPEAT_ALL
-            else -> CommandButton.ICON_REPEAT_OFF
+        val (icon, name) = when {
+            p.shuffleModeEnabled -> R.drawable.ic_mode_shuffle to "Shuffle"
+            p.repeatMode == Player.REPEAT_MODE_ONE -> R.drawable.ic_mode_repeat_one to "Repeat one"
+            p.repeatMode == Player.REPEAT_MODE_ALL -> R.drawable.ic_mode_repeat to "Repeat all"
+            else -> R.drawable.ic_mode_order to "Play in order"
         }
-        val rb = CommandButton.Builder(ri).setDisplayName("Repeat").setSessionCommand(cmdRepeat).build()
-        return listOf(fb, sb, rb)
+        val mb = CommandButton.Builder(CommandButton.ICON_UNDEFINED).setCustomIconResId(icon)
+            .setDisplayName(name).setSessionCommand(cmdMode).build()
+        return listOf(mb, fb)
     }
 
     private fun refreshLayout() { session?.setCustomLayout(buildLayout()) }
@@ -72,7 +71,7 @@ class PlaybackService : MediaSessionService() {
     private val callback = object : MediaSession.Callback {
         override fun onConnect(session: MediaSession, controller: MediaSession.ControllerInfo): MediaSession.ConnectionResult {
             val cmds = MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS.buildUpon()
-                .add(cmdFav).add(cmdShuffle).add(cmdRepeat).build()
+                .add(cmdFav).add(cmdMode).build()
             return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
                 .setAvailableSessionCommands(cmds)
                 .setCustomLayout(ImmutableList.copyOf(buildLayout()))
@@ -88,11 +87,11 @@ class PlaybackService : MediaSessionService() {
                     val f = store.favorites
                     store.favorites = if (id in f) f - id else f + id
                 }
-                "noir.shuffle" -> p.shuffleModeEnabled = !p.shuffleModeEnabled
-                "noir.repeat" -> p.repeatMode = when (p.repeatMode) {
-                    Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
-                    Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
-                    else -> Player.REPEAT_MODE_OFF
+                "noir.mode" -> when {
+                    p.shuffleModeEnabled -> { p.shuffleModeEnabled = false; p.repeatMode = Player.REPEAT_MODE_OFF }
+                    p.repeatMode == Player.REPEAT_MODE_OFF -> p.repeatMode = Player.REPEAT_MODE_ALL
+                    p.repeatMode == Player.REPEAT_MODE_ALL -> p.repeatMode = Player.REPEAT_MODE_ONE
+                    else -> { p.repeatMode = Player.REPEAT_MODE_ALL; p.shuffleModeEnabled = true }
                 }
             }
             refreshLayout()
