@@ -22,8 +22,7 @@ adb shell pm grant com.noirmusic.app android.permission.READ_MEDIA_AUDIO
 adb shell pm grant com.noirmusic.app android.permission.POST_NOTIFICATIONS
 adb logcat -c
 adb shell am start -n com.noirmusic.app/.MainActivity
-S 00_splash 1
-S 00_splash2 1
+for k in 1 2 3 4 5 6 7 8; do S 00_splash$k 0; done
 S 01_home 5
 T "Library"; S 03_library_songs
 T "Albums"; S 04_library_albums
