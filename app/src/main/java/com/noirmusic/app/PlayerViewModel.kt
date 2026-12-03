@@ -139,8 +139,12 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         override fun onChange(selfChange: Boolean) { scheduleReload() }
     }
     private var reloadJob: Job? = null
+    private val favListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key == "favorites") { val f = store.favorites; if (f != favorites) favorites = f }
+    }
 
     init {
+        store.sp.registerOnSharedPreferenceChangeListener(favListener)
         val token = SessionToken(app, ComponentName(app, PlaybackService::class.java))
         val future = MediaController.Builder(app, token).buildAsync()
         controllerFuture = future
@@ -173,6 +177,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     override fun onCleared() {
+        store.sp.unregisterOnSharedPreferenceChangeListener(favListener)
         runCatching { ctx.contentResolver.unregisterContentObserver(observer) }
         controller?.removeListener(listener)
         controllerFuture?.let { MediaController.releaseFuture(it) }
