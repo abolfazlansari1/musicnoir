@@ -1,5 +1,6 @@
 package com.noirmusic.app
 
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.layout.requiredSize
 import kotlinx.coroutines.launch
 import androidx.compose.ui.graphics.Brush
@@ -190,7 +191,13 @@ private fun NoirRoot(vm: PlayerViewModel) {
         Box(Modifier.fillMaxSize().background(N.bg)) {
             val glow by animateColorAsState(vm.artColor ?: N.accent, tween(900), label = "rootglow")
             Box(Modifier.fillMaxWidth().height(340.dp).background(Brush.verticalGradient(listOf(glow.copy(alpha = .26f), Color.Transparent))))
+            val depth by animateFloatAsState(if (expanded) 1f else 0f, tween(420, easing = FastOutSlowInEasing), label = "depth")
             Scaffold(
+                modifier = Modifier.graphicsLayer {
+                    val s = 1f - .07f * depth
+                    scaleX = s; scaleY = s; alpha = 1f - .55f * depth
+                    shape = RoundedCornerShape((28 * depth).dp); clip = depth > 0f
+                },
                 containerColor = Color.Transparent,
                 bottomBar = {
                     Column {
@@ -250,7 +257,7 @@ private fun NoirRoot(vm: PlayerViewModel) {
                 splashGone = true
             }
         }
-        AnimatedVisibility(visible = !splashGone, enter = fadeIn(tween(1)), exit = fadeOut(tween(500))) { SplashOverlay() }
+        AnimatedVisibility(visible = !splashGone, enter = fadeIn(tween(1)), exit = fadeOut(tween(520)) + scaleOut(tween(520), targetScale = 1.08f)) { SplashOverlay() }
         menuTrack?.let { t ->
             TrackMenuSheet(t, onDismiss = { menuTrack = null }, onInfo = { infoTrack = t }, onDelete = { deleteTrack = t })
         }

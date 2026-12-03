@@ -1,5 +1,7 @@
 package com.noirmusic.app
 
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.animation.core.animateDecay
@@ -317,14 +319,38 @@ fun TopBar(title: String, onBack: () -> Unit, actions: @Composable () -> Unit = 
 
 @Composable
 fun FavoriteButton(favorite: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, size: Dp = 26.dp) {
+    val pop = remember { androidx.compose.animation.core.Animatable(1f) }
+    val ring = remember { androidx.compose.animation.core.Animatable(1f) }
+    var first by remember { mutableStateOf(true) }
+    LaunchedEffect(favorite) {
+        if (first) { first = false; return@LaunchedEffect }
+        if (favorite) {
+            launch { pop.snapTo(.6f); pop.animateTo(1f, spring(Spring.DampingRatioHighBouncy, Spring.StiffnessMedium)) }
+            ring.snapTo(0f); ring.animateTo(1f, tween(520))
+        }
+    }
+    val accent = N.accent
     IconButton(onClick = onClick, modifier = modifier) {
+        Canvas(Modifier.size(size * 1.9f)) {
+            if (ring.value < 1f) drawCircle(accent.copy(alpha = (1f - ring.value) * .55f), radius = size.toPx() * (.35f + .6f * ring.value), style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.dp.toPx() * (1f - ring.value) + .5f))
+        }
         AnimatedContent(
             favorite, label = "fav",
             transitionSpec = { (scaleIn(spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMedium)) + fadeIn()) togetherWith (scaleOut() + fadeOut()) }
         ) { fav ->
-            Icon(if (fav) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, if (fav) "Remove from favorites" else "Add to favorites", tint = if (fav) N.accent else N.muted, modifier = Modifier.size(size))
+            Icon(if (fav) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, if (fav) "Remove from favorites" else "Add to favorites", tint = if (fav) N.accent else N.muted, modifier = Modifier.size(size).graphicsLayer { scaleX = pop.value; scaleY = pop.value })
         }
     }
+}
+
+/** Fades and slides an item in once when it first appears; the delay grows with its position so lists cascade in. */
+@Composable
+fun Modifier.staggerIn(index: Int, maxStagger: Int = 9): Modifier {
+    val p = remember { androidx.compose.animation.core.Animatable(if (index < 14) 0f else 1f) }
+    LaunchedEffect(Unit) {
+        if (p.value < 1f) { delay(index.coerceAtMost(maxStagger) * 40L); p.animateTo(1f, tween(420, easing = androidx.compose.animation.core.FastOutSlowInEasing)) }
+    }
+    return this.graphicsLayer { alpha = p.value; translationY = (1f - p.value) * 36.dp.toPx() }
 }
 
 @Composable
@@ -340,7 +366,9 @@ fun SeekBar(progress: Float, onSeek: (Float) -> Unit, modifier: Modifier = Modif
     var dragValue by remember { mutableFloatStateOf(0f) }
     val seek by rememberUpdatedState(onSeek)
     val shown = if (dragging) dragValue else progress.coerceIn(0f, 1f)
-    val thumb by animateDpAsState(if (dragging) 10.dp else 6.dp, label = "thumb")
+    val thumb by animateDpAsState(if (dragging) 11.dp else 6.dp, spring(Spring.DampingRatioMediumBouncy), label = "thumb")
+    val barH by animateDpAsState(if (dragging) 8.dp else 5.dp, label = "barh")
+    val halo by animateFloatAsState(if (dragging) 1f else 0f, tween(200), label = "halo")
     val track = N.text.copy(alpha = .16f)
     Canvas(
         modifier.fillMaxWidth().height(34.dp)
@@ -353,10 +381,11 @@ fun SeekBar(progress: Float, onSeek: (Float) -> Unit, modifier: Modifier = Modif
                 ) { change, _ -> dragValue = (change.position.x / size.width).coerceIn(0f, 1f) }
             }
     ) {
-        val h = 5.dp.toPx()
+        val h = barH.toPx()
         val y = size.height / 2
         drawRoundRect(track, Offset(0f, y - h / 2), Size(size.width, h), CornerRadius(h / 2))
         drawRoundRect(color, Offset(0f, y - h / 2), Size(size.width * shown, h), CornerRadius(h / 2))
+        if (halo > 0f) drawCircle(color.copy(alpha = .28f * halo), thumb.toPx() * 2.1f, Offset(size.width * shown, y))
         drawCircle(Color.White, thumb.toPx(), Offset(size.width * shown, y))
     }
 }

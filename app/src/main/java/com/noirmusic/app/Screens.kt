@@ -1,5 +1,6 @@
 package com.noirmusic.app
 
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.material.icons.rounded.Star
@@ -185,7 +186,7 @@ fun HomeScreen(state: LazyListState) {
             item { SectionHeader("Most played", action = "See all") { ui.navigate(Route.MostPlayed) } }
             val top = vm.mostPlayed.take(5)
             itemsIndexed(top, key = { _, t -> "m${t.id}" }) { i, t ->
-                TrackRow(t, t.id == currentId, vm.isPlaying, { vm.play(top, i) }, index = i)
+                TrackRow(t, t.id == currentId, vm.isPlaying, { vm.play(top, i) }, index = i, modifier = Modifier.staggerIn(i))
             }
         }
     }
@@ -335,7 +336,7 @@ private fun SongsTab(state: LazyListState) {
         Box(Modifier.fillMaxSize()) {
             LazyColumn(flingBehavior = rememberSmoothFling(), state = state, contentPadding = PaddingValues(bottom = 16.dp, end = if (letters.isEmpty()) 0.dp else 14.dp)) {
                 itemsIndexed(songs, key = { _, t -> t.id }, contentType = { _, _ -> "track" }) { i, t ->
-                    TrackRow(t, t.id == currentId, vm.isPlaying, { vm.play(songs, i, false) })
+                    TrackRow(t, t.id == currentId, vm.isPlaying, { vm.play(songs, i, false) }, modifier = Modifier.staggerIn(i))
                 }
             }
             if (letters.isNotEmpty()) FastScroller(letters, state, Modifier.align(Alignment.CenterEnd))
@@ -424,7 +425,7 @@ private fun AlbumsTab(state: LazyGridState) {
                     Text("${a.artist}  •  ${songCount(a.tracks.size)}", color = N.muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
-        } else items(albums, key = { it.id }) { a -> AlbumCard(a) { ui.navigate(Route.Album(a.id)) } }
+        } else itemsIndexed(albums, key = { _, a -> a.id }) { i, a -> Box(Modifier.staggerIn(i / 2)) { AlbumCard(a) { ui.navigate(Route.Album(a.id)) } } }
     }
 }
 
@@ -605,7 +606,7 @@ fun CollectionScreen(
                 item { Spacer(Modifier.height(4.dp)); ShuffleRow(onShuffle = { vm.playShuffled(tracks) }, subtitle = songCount(tracks.size)) }
                 item { headerExtra() }
                 itemsIndexed(tracks, key = { i, t -> "${t.id}#$i" }) { i, t ->
-                    TrackRow(t, t.id == currentId, vm.isPlaying, { vm.play(tracks, i, false) }, modifier = Modifier.animateItem(), index = if (showIndex) i else null, trailing = trailing?.invoke(t))
+                    TrackRow(t, t.id == currentId, vm.isPlaying, { vm.play(tracks, i, false) }, modifier = Modifier.animateItem().staggerIn(i), index = if (showIndex) i else null, trailing = trailing?.invoke(t))
                 }
             }
         }
