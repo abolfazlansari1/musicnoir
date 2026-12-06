@@ -1,6 +1,16 @@
 package com.noirmusic.app
 
 import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.AnimatedVisibilityScope
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.draw.blur
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.border
@@ -116,7 +126,7 @@ private fun Modifier.dragToDismiss(offsetY: Animatable<Float, AnimationVector1D>
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun NowPlayingScreen(onClose: () -> Unit) {
+fun NowPlayingScreen(onClose: () -> Unit, sts: SharedTransitionScope? = null, vis: AnimatedVisibilityScope? = null) {
     val vm = LocalVm.current
     val ui = LocalUi.current
     val track = vm.current
@@ -159,7 +169,7 @@ fun NowPlayingScreen(onClose: () -> Unit) {
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(vertical = 8.dp)) {
                 val side = if (maxWidth < maxHeight) maxWidth else maxHeight
                 AnimatedContent(showLyrics, label = "artlyrics", transitionSpec = { fadeIn(tween(260)) togetherWith fadeOut(tween(160)) }) { lyricsMode ->
-                    if (lyricsMode) LyricsView(track) else ArtworkPager(side, Modifier.dragToDismiss(offsetY, onClose))
+                    if (lyricsMode) LyricsView(track) else ArtworkPager(side, Modifier.dragToDismiss(offsetY, onClose), sts, vis)
                 }
             }
 
@@ -233,7 +243,7 @@ private fun SeekSection() {
 }
 
 @Composable
-private fun ArtworkPager(side: androidx.compose.ui.unit.Dp, modifier: Modifier) {
+private fun ArtworkPager(side: androidx.compose.ui.unit.Dp, modifier: Modifier, sts: SharedTransitionScope?, vis: AnimatedVisibilityScope?) {
     val vm = LocalVm.current
     val queue = vm.queue
     val pager = rememberPagerState(initialPage = vm.queueIndex.coerceIn(0, (queue.size - 1).coerceAtLeast(0))) { queue.size }
@@ -257,7 +267,7 @@ private fun ArtworkPager(side: androidx.compose.ui.unit.Dp, modifier: Modifier) 
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Artwork(
                 queue.getOrNull(page),
-                Modifier.size(side).graphicsLayer { scaleX = scale; scaleY = scale }.shadow(32.dp, RoundedCornerShape(30.dp), clip = false, ambientColor = vm.artColor ?: Color.Black, spotColor = vm.artColor ?: Color.Black),
+                (if (page == vm.queueIndex) Modifier.coverShared(sts, vis, 30.dp) else Modifier).size(side).graphicsLayer { scaleX = scale; scaleY = scale }.shadow(32.dp, RoundedCornerShape(30.dp), clip = false, ambientColor = vm.artColor ?: Color.Black, spotColor = vm.artColor ?: Color.Black),
                 px = 720, corner = 30.dp
             )
         }
@@ -315,71 +325,153 @@ private fun LyricsList(s: LyricsState.Loaded, onImport: () -> Unit) {
     }
 }
 
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
-fun MiniPlayer(onOpen: () -> Unit) {
+fun Modifier.coverShared(sts: SharedTransitionScope?, vis: AnimatedVisibilityScope?, corner: androidx.compose.ui.unit.Dp): Modifier {
+    if (sts == null || vis == null) return this
+    return with(sts) {
+        this@coverShared.sharedElement(
+            rememberSharedContentState("noir-cover"), vis,
+            boundsTransform = { _, _ -> spring(dampingRatio = .82f, stiffness = 380f) },
+            clipInOverlayDuringTransition = OverlayClip(RoundedCornerShape(corner))
+        )
+    }
+}
+
+private fun Modifier.fadeRightEdge(width: androidx.compose.ui.unit.Dp = 16.dp): Modifier =
+    graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+        .drawWithContent {
+            drawContent()
+            val f = (width.toPx() / size.width).coerceIn(0f, .4f)
+            drawRect(
+                Brush.horizontalGradient(0f to Color.Black, (1f - f) to Color.Black, 1f to Color.Transparent),
+                blendMode = androidx.compose.ui.graphics.BlendMode.DstIn
+            )
+        }
+
+val MiniPlayerHeight = 84.dp
+
+@OptIn(ExperimentalSharedTransitionApi::class)
+@Composable
+fun MiniPlayer(onOpen: () -> Unit, sts: SharedTransitionScope? = null, vis: AnimatedVisibilityScope? = null) {
     val vm = LocalVm.current
     val track = vm.current ?: return
+    val haptic = rememberHaptic()
     val tint by animateColorAsState(vm.artColor ?: N.panel2, tween(600), label = "minitint")
     val x = remember { Animatable(0f) }
+    val lift = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
     var dx by remember { mutableFloatStateOf(0f) }
     var dy by remember { mutableFloatStateOf(0f) }
-    var angle by remember { mutableFloatStateOf(0f) }
-    LaunchedEffect(vm.isPlaying) {
-        if (vm.isPlaying) {
-            var last = 0L
-            while (true) {
-                androidx.compose.runtime.withFrameNanos { t ->
-                    if (last != 0L) angle = (angle + (t - last) / 1_000_000_000f * 28f) % 360f
-                    last = t
+    var dir by remember { mutableIntStateOf(1) }
+    val coverScale by animateFloatAsState(if (vm.isPlaying) 1f else .92f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessLow), label = "minicover")
+    val shape = RoundedCornerShape(30.dp)
+    val accent = N.accent
+    val accentSoft = N.accentSoft
+
+    Box(Modifier.fillMaxWidth().height(MiniPlayerHeight).padding(horizontal = 12.dp, vertical = 8.dp)) {
+        Box(
+            Modifier.fillMaxSize()
+                .offset { IntOffset(x.value.roundToInt(), lift.value.roundToInt()) }
+                .graphicsLayer { alpha = 1f - (kotlin.math.abs(x.value) / 700f).coerceIn(0f, .5f) }
+                .shadow(18.dp, shape, ambientColor = tint, spotColor = tint)
+                .clip(shape).background(N.panel2)
+                .pointerInput(Unit) {
+                    detectDragGestures(
+                        onDragStart = { dx = 0f; dy = 0f },
+                        onDragEnd = {
+                            val horizontal = kotlin.math.abs(dx) > kotlin.math.abs(dy)
+                            if (horizontal && dx > 140f) { dir = -1; vm.previous() }
+                            else if (horizontal && dx < -140f) { dir = 1; vm.next() }
+                            else if (!horizontal && dy < -60f) onOpen()
+                            scope.launch { x.animateTo(0f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMediumLow)) }
+                            scope.launch { lift.animateTo(0f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMediumLow)) }
+                        },
+                        onDragCancel = {
+                            scope.launch { x.animateTo(0f) }
+                            scope.launch { lift.animateTo(0f) }
+                        }
+                    ) { change, amount ->
+                        change.consume(); dx += amount.x; dy += amount.y
+                        if (kotlin.math.abs(dx) > kotlin.math.abs(dy)) scope.launch { x.snapTo(x.value + amount.x * .6f) }
+                        else scope.launch { lift.snapTo((lift.value + amount.y * .5f).coerceIn(-48f, 0f)) }
+                    }
+                }
+                .clickable(onClick = onOpen)
+        ) {
+            // blurred cover backdrop
+            Crossfade(track, animationSpec = tween(500), modifier = Modifier.fillMaxSize(), label = "miniback") { t ->
+                if (android.os.Build.VERSION.SDK_INT >= 31) {
+                    Artwork(t, Modifier.fillMaxSize().graphicsLayer { alpha = .6f; scaleX = 1.4f; scaleY = 1.4f }.blur(28.dp), px = 64, corner = 0.dp)
                 }
             }
-        }
-    }
-    val shape = RoundedCornerShape(40.dp)
-    Box(
-        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)
-            .offset { IntOffset(x.value.roundToInt(), 0) }
-            .graphicsLayer { alpha = 1f - (kotlin.math.abs(x.value) / 700f).coerceIn(0f, .5f) }
-            .shadow(16.dp, shape, ambientColor = tint, spotColor = tint)
-            .clip(shape).background(N.panel2)
-            .background(Brush.horizontalGradient(listOf(androidx.compose.ui.graphics.lerp(tint, Color.White, .10f), androidx.compose.ui.graphics.lerp(tint, N.bg, .30f))))
-            .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = .24f), Color.White.copy(alpha = .05f))), shape)
-            .pointerInput(Unit) {
-                detectDragGestures(
-                    onDragStart = { dx = 0f; dy = 0f },
-                    onDragEnd = {
-                        val horizontal = kotlin.math.abs(dx) > kotlin.math.abs(dy)
-                        if (horizontal && dx > 140f) vm.previous() else if (horizontal && dx < -140f) vm.next() else if (!horizontal && dy < -60f) onOpen()
-                        scope.launch { x.animateTo(0f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMediumLow)) }
-                    },
-                    onDragCancel = { scope.launch { x.animateTo(0f) } }
-                ) { change, amount ->
-                    change.consume(); dx += amount.x; dy += amount.y
-                    if (kotlin.math.abs(dx) > kotlin.math.abs(dy)) scope.launch { x.snapTo(x.value + amount.x * .6f) }
+            Box(
+                Modifier.fillMaxSize().background(
+                    Brush.horizontalGradient(
+                        listOf(
+                            androidx.compose.ui.graphics.lerp(tint, N.bg, .35f).copy(alpha = .72f),
+                            androidx.compose.ui.graphics.lerp(tint, N.bg, .70f).copy(alpha = .88f)
+                        )
+                    )
+                )
+            )
+            Box(Modifier.fillMaxSize().border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = .22f), Color.White.copy(alpha = .04f))), shape))
+
+            Row(Modifier.fillMaxSize().padding(start = 8.dp, end = 10.dp, bottom = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    Modifier.coverShared(sts, vis, 16.dp).size(50.dp)
+                        .graphicsLayer { scaleX = coverScale; scaleY = coverScale }
+                        .shadow(10.dp, RoundedCornerShape(16.dp), ambientColor = tint, spotColor = tint)
+                        .clip(RoundedCornerShape(16.dp))
+                ) {
+                    Artwork(track, Modifier.fillMaxSize(), px = 160, corner = 16.dp)
                 }
-            }
-            .clickable(onClick = onOpen)
-    ) {
-        Row(Modifier.padding(start = 7.dp, end = 8.dp, top = 7.dp, bottom = 7.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(58.dp).shadow(8.dp, CircleShape), contentAlignment = Alignment.Center) {
-                Box(Modifier.fillMaxSize().graphicsLayer { rotationZ = angle }.clip(CircleShape).border(2.dp, Color.White.copy(alpha = .28f), CircleShape)) {
-                    Artwork(track, Modifier.fillMaxSize(), px = 160, corner = 40.dp)
+                Spacer(Modifier.width(12.dp))
+                AnimatedContent(
+                    track, label = "minititle", modifier = Modifier.weight(1f),
+                    transitionSpec = {
+                        (fadeIn(tween(260)) + slideInHorizontally(tween(300, easing = FastOutSlowInEasing)) { dir * it / 5 }) togetherWith
+                            (fadeOut(tween(140)) + slideOutHorizontally(tween(240)) { -dir * it / 6 })
+                    }
+                ) { t ->
+                    Column(Modifier.fadeRightEdge()) {
+                        Text(t.title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1, modifier = Modifier.basicMarquee(initialDelayMillis = 1800))
+                        Text(t.artist, color = Color.White.copy(alpha = .66f), fontSize = 12.sp, maxLines = 1, modifier = Modifier.padding(top = 1.dp).basicMarquee(initialDelayMillis = 2400))
+                    }
                 }
-                Box(Modifier.size(13.dp).clip(CircleShape).background(tint).border(1.5.dp, Color.White.copy(alpha = .55f), CircleShape))
+                Spacer(Modifier.width(6.dp))
+                Box(
+                    Modifier.size(44.dp)
+                        .shadow(12.dp, CircleShape, ambientColor = accent, spotColor = accent)
+                        .clip(CircleShape)
+                        .background(Brush.linearGradient(listOf(accentSoft, accent)))
+                        .bounceClick { haptic(); vm.togglePlay() },
+                    contentAlignment = Alignment.Center
+                ) { PlayPauseIcon(vm.isPlaying, N.onAccent, Modifier.size(22.dp)) }
+                Box(
+                    Modifier.size(40.dp).clip(CircleShape).bounceClick { dir = 1; vm.next() },
+                    contentAlignment = Alignment.Center
+                ) { Icon(Icons.Rounded.SkipNext, "Next", tint = Color.White.copy(alpha = .92f), modifier = Modifier.size(26.dp)) }
             }
-            Spacer(Modifier.width(12.dp))
-            AnimatedContent(track, label = "minititle", modifier = Modifier.weight(1f), transitionSpec = { (fadeIn(tween(240)) + slideInVertically(tween(240)) { it / 4 }) togetherWith fadeOut(tween(120)) }) { t ->
-                Column {
-                    Text(t.title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                    Text(t.artist, color = Color.White.copy(alpha = .72f), fontSize = 12.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                }
-            }
-            Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(progress = { if (vm.duration > 0) (vm.position.toFloat() / vm.duration).coerceIn(0f, 1f) else 0f }, modifier = Modifier.fillMaxSize().padding(2.dp), color = Color.White, trackColor = Color.White.copy(alpha = .22f), strokeWidth = 2.5.dp)
-                IconButton(onClick = { vm.togglePlay() }, modifier = Modifier.size(40.dp)) { PlayPauseIcon(vm.isPlaying, Color.White, Modifier.size(26.dp)) }
-            }
-            IconButton(onClick = { vm.next() }) { Icon(Icons.Rounded.SkipNext, "Next", tint = Color.White, modifier = Modifier.size(28.dp)) }
+
+            // thin progress line along the bottom edge
+            Box(
+                Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(10.dp).padding(horizontal = 26.dp)
+                    .drawBehind {
+                        val h = 2.5.dp.toPx()
+                        val y = size.height - h - 3.dp.toPx()
+                        val r = androidx.compose.ui.geometry.CornerRadius(h / 2)
+                        drawRoundRect(Color.White.copy(alpha = .14f), androidx.compose.ui.geometry.Offset(0f, y), androidx.compose.ui.geometry.Size(size.width, h), r)
+                        val p = if (vm.duration > 0) (vm.position.toFloat() / vm.duration).coerceIn(0f, 1f) else 0f
+                        if (p > 0f) {
+                            drawRoundRect(
+                                Brush.horizontalGradient(listOf(accentSoft, accent), 0f, size.width),
+                                androidx.compose.ui.geometry.Offset(0f, y), androidx.compose.ui.geometry.Size(size.width * p, h), r
+                            )
+                            drawCircle(Color.White, h * .9f, androidx.compose.ui.geometry.Offset(size.width * p, y + h / 2))
+                        }
+                    }
+            )
         }
     }
 }

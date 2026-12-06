@@ -1,3 +1,4 @@
+@file:OptIn(androidx.compose.animation.ExperimentalSharedTransitionApi::class)
 package com.noirmusic.app
 
 import androidx.compose.ui.res.painterResource
@@ -12,6 +13,8 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.animation.scaleOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.foundation.layout.requiredSize
 import kotlinx.coroutines.launch
 import androidx.compose.ui.graphics.Brush
@@ -199,6 +202,8 @@ private fun NoirRoot(vm: PlayerViewModel) {
     BackHandler(enabled = vm.selecting && !expanded) { vm.clearSelection() }
 
     CompositionLocalProvider(LocalVm provides vm, LocalUi provides ui) {
+        SharedTransitionLayout {
+        val sts = this
         Box(Modifier.fillMaxSize().background(N.bg)) {
             val glow by animateColorAsState(vm.artColor ?: N.accent, tween(900), label = "rootglow")
             Box(Modifier.fillMaxWidth().height(340.dp).background(Brush.verticalGradient(listOf(glow.copy(alpha = .26f), Color.Transparent))))
@@ -217,7 +222,13 @@ private fun NoirRoot(vm: PlayerViewModel) {
                             visible = vm.current != null && !vm.selecting,
                             enter = slideInVertically(tween(320, easing = FastOutSlowInEasing)) { it } + fadeIn() + expandVertically(),
                             exit = slideOutVertically { it } + fadeOut() + shrinkVertically()
-                        ) { MiniPlayer(onOpen = { expanded = true }) }
+                        ) {
+                            Box(Modifier.fillMaxWidth().height(MiniPlayerHeight)) {
+                                AnimatedVisibility(visible = !expanded, enter = fadeIn(tween(220)), exit = fadeOut(tween(160))) {
+                                    MiniPlayer(onOpen = { expanded = true }, sts = sts, vis = this)
+                                }
+                            }
+                        }
                         NoirNavBar(tab, stack.isEmpty()) { i -> vm.clearSelection(); stack.clear(); tab = i }
                     }
                 }
@@ -254,9 +265,10 @@ private fun NoirRoot(vm: PlayerViewModel) {
 
             AnimatedVisibility(
                 visible = expanded && vm.current != null,
-                enter = slideInVertically(tween(380, easing = FastOutSlowInEasing)) { it } + fadeIn(tween(200)),
-                exit = slideOutVertically(tween(320, easing = FastOutSlowInEasing)) { it } + fadeOut(tween(250))
-            ) { NowPlayingScreen(onClose = { expanded = false }) }
+                enter = fadeIn(tween(300)) + scaleIn(tween(380, easing = FastOutSlowInEasing), initialScale = .96f) + slideInVertically(tween(380, easing = FastOutSlowInEasing)) { it / 14 },
+                exit = fadeOut(tween(240)) + scaleOut(tween(300, easing = FastOutSlowInEasing), targetScale = .96f)
+            ) { NowPlayingScreen(onClose = { expanded = false }, sts = sts, vis = this) }
+        }
         }
 
         Box(Modifier.fillMaxSize()) { ToastHost(vm, expanded, Modifier.align(Alignment.BottomCenter)) }
