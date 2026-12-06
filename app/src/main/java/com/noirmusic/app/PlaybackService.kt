@@ -53,14 +53,14 @@ class PlaybackService : MediaSessionService() {
         val p = player ?: return emptyList()
         val id = p.currentMediaItem?.mediaId?.toLongOrNull()
         val fav = id != null && id in store.favorites
-        val fb = CommandButton.Builder(if (fav) CommandButton.ICON_HEART_FILLED else CommandButton.ICON_HEART_UNFILLED)
+        val fb = CommandButton.Builder(CommandButton.ICON_UNDEFINED).setCustomIconResId(if (fav) R.drawable.ic_nt_heart else R.drawable.ic_nt_heart_outline)
             .setDisplayName(if (fav) "Remove from favorites" else "Add to favorites").setSessionCommand(cmdFav).build()
         val (icon, name) = when {
-            p.shuffleModeEnabled -> CommandButton.ICON_SHUFFLE_ON to "Shuffle"
-            p.repeatMode == Player.REPEAT_MODE_ONE -> CommandButton.ICON_REPEAT_ONE to "Repeat one"
-            else -> CommandButton.ICON_REPEAT_ALL to "Repeat all"
+            p.shuffleModeEnabled -> R.drawable.ic_nt_shuffle to "Shuffle"
+            p.repeatMode == Player.REPEAT_MODE_ONE -> R.drawable.ic_nt_repeat_one to "Repeat one"
+            else -> R.drawable.ic_nt_repeat to "Repeat all"
         }
-        val mb = CommandButton.Builder(icon).setDisplayName(name).setSessionCommand(cmdMode).build()
+        val mb = CommandButton.Builder(CommandButton.ICON_UNDEFINED).setCustomIconResId(icon).setDisplayName(name).setSessionCommand(cmdMode).build()
         return listOf(mb, fb)
     }
 
