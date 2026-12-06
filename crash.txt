@@ -1,0 +1,80 @@
+12-06 13:20:17.047  2610  2610 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-06 13:20:17.050  2610  2610 I AndroidRuntime: Using default boot image
+12-06 13:20:17.050  2610  2610 I AndroidRuntime: Leaving lock profiling enabled
+12-06 13:20:17.052  2610  2610 I app_process: Core platform API reporting enabled, enforcing=false
+12-06 13:20:17.052  2610  2610 I app_process: Using CollectorTypeCC GC.
+12-06 13:20:17.099  2610  2610 D nativeloader: InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+12-06 13:20:17.107  2610  2610 D app_process: Time zone APEX ICU file found: /apex/com.android.tzdata/etc/icu/icu_tzdata.dat
+12-06 13:20:17.107  2610  2610 D app_process: I18n APEX ICU file found: /apex/com.android.i18n/etc/icu/icudt72l.dat
+12-06 13:20:17.112  2610  2610 W app_process: Unexpected CPU variant for x86: x86_64.
+12-06 13:20:17.112  2610  2610 W app_process: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, tremont, kabylake, default
+12-06 13:20:17.114  2610  2610 W app_process: ClassLoaderContext shared library size mismatch. Expected=2, found=0 (PCL[]{PCL[/system/framework/android.test.base.jar*836642756]#PCL[/system/framework/android.test.mock.jar*3186112116]} | PCL[])
+--
+12-06 13:20:17.130  2610  2610 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-06 13:20:17.132  2610  2610 D UiAutomationConnection: Created on user UserHandle{0}
+12-06 13:20:17.132  2610  2610 I UiAutomation: Initialized for user 0 on display 0
+12-06 13:20:17.132  2610  2610 W UiAutomation: Created with deprecatead constructor, assumes DEFAULT_DISPLAY
+12-06 13:20:17.125  2610  2610 W main    : type=1400 audit(0.0:41): avc:  denied  { read } for  name="u:object_r:build_attestation_prop:s0" dev="tmpfs" ino=86 scontext=u:r:shell:s0 tcontext=u:object_r:build_attestation_prop:s0 tclass=file permissive=0
+12-06 13:20:17.134   505   718 D AccessibilityManagerService: changeCurrentUserForTestAutomationIfNeededLocked(0): ignoring because device doesn't support visible background users
+12-06 13:20:17.134   505   718 I UiAutomationManager: Registering UiTestAutomationService (id=com.android.server.accessibility/UiAutomation) when called by user 0
+12-06 13:20:17.136   505   718 W WindowMagnificationMgr: requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+12-06 13:20:17.125  2610  2610 W main    : type=1400 audit(0.0:42): avc:  denied  { read } for  name="u:object_r:build_attestation_prop:s0" dev="tmpfs" ino=86 scontext=u:r:shell:s0 tcontext=u:object_r:build_attestation_prop:s0 tclass=file permissive=0
+--
+12-06 13:20:18.293  2610  2610 D AndroidRuntime: Shutting down VM
+12-06 13:20:18.894   798   798 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
+12-06 13:20:19.146  1040  1040 D TaplEvents: TIS / TouchInteractionService.onInputEvent: MotionEvent { action=ACTION_DOWN, actionButton=0, id[0]=0, x[0]=413.0, y[0]=1709.0, toolType[0]=TOOL_TYPE_FINGER, buttonState=0, classification=NONE, metaState=0, flags=0x0, edgeFlags=0x0, pointerCount=1, historySize=0, eventTime=61358, downTime=61358, deviceId=-1, source=0x1002, displayId=0, eventId=-561279524 }
+12-06 13:20:19.154  1040  1040 D TaplEvents: TIS / TouchInteractionService.onInputEvent: MotionEvent { action=ACTION_UP, actionButton=0, id[0]=0, x[0]=413.0, y[0]=1709.0, toolType[0]=TOOL_TYPE_FINGER, buttonState=0, classification=NONE, metaState=0, flags=0x0, edgeFlags=0x0, pointerCount=1, historySize=0, eventTime=61358, downTime=61358, deviceId=-1, source=0x1002, displayId=0, eventId=-941521842 }
+12-06 13:20:19.205   505  2043 D CoreBackPreview: Window{8a3d0cd u0 com.noirmusic.app/com.noirmusic.app.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@92e3f7f, mPriority=0, mIsAnimationCallback=true}
+12-06 13:20:19.424  2524  2556 D EGL_emulation: app_time_stats: avg=1171.61ms min=1171.61ms max=1171.61ms count=1
+12-06 13:20:19.647   505   592 D ActivityManager: freezing 1925 com.android.traceur
+12-06 13:20:19.723   505   592 D ActivityManager: freezing 1246 com.android.cellbroadcastreceiver.module
+12-06 13:20:21.228  2641  2641 W BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+--
+12-06 13:20:21.550  2643  2643 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-06 13:20:21.553  2643  2643 I AndroidRuntime: Using default boot image
+12-06 13:20:21.553  2643  2643 I AndroidRuntime: Leaving lock profiling enabled
+12-06 13:20:21.555  2643  2643 I app_process: Core platform API reporting enabled, enforcing=false
+12-06 13:20:21.556  2643  2643 I app_process: Using CollectorTypeCC GC.
+12-06 13:20:21.603  2643  2643 D nativeloader: InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+12-06 13:20:21.611  2643  2643 D app_process: Time zone APEX ICU file found: /apex/com.android.tzdata/etc/icu/icu_tzdata.dat
+12-06 13:20:21.611  2643  2643 D app_process: I18n APEX ICU file found: /apex/com.android.i18n/etc/icu/icudt72l.dat
+12-06 13:20:21.615  2643  2643 W app_process: Unexpected CPU variant for x86: x86_64.
+12-06 13:20:21.615  2643  2643 W app_process: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, tremont, kabylake, default
+12-06 13:20:21.617  2643  2643 W app_process: ClassLoaderContext shared library size mismatch. Expected=2, found=0 (PCL[]{PCL[/system/framework/android.test.base.jar*836642756]#PCL[/system/framework/android.test.mock.jar*3186112116]} | PCL[])
+--
+12-06 13:20:21.630  2643  2643 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-06 13:20:21.633  2643  2643 D UiAutomationConnection: Created on user UserHandle{0}
+12-06 13:20:21.633  2643  2643 I UiAutomation: Initialized for user 0 on display 0
+12-06 13:20:21.633  2643  2643 W UiAutomation: Created with deprecatead constructor, assumes DEFAULT_DISPLAY
+12-06 13:20:21.635   505  2044 D AccessibilityManagerService: changeCurrentUserForTestAutomationIfNeededLocked(0): ignoring because device doesn't support visible background users
+12-06 13:20:21.635   505  2044 I UiAutomationManager: Registering UiTestAutomationService (id=com.android.server.accessibility/UiAutomation) when called by user 0
+12-06 13:20:21.629  2643  2643 W main    : type=1400 audit(0.0:44): avc:  denied  { read } for  name="u:object_r:build_attestation_prop:s0" dev="tmpfs" ino=86 scontext=u:r:shell:s0 tcontext=u:object_r:build_attestation_prop:s0 tclass=file permissive=0
+12-06 13:20:21.637   505  2044 W WindowMagnificationMgr: requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+12-06 13:20:21.639   505   505 D BatterySaverPolicy: accessibility changed to true, updating policy.
+--
+12-06 13:20:22.782  2643  2643 D AndroidRuntime: Shutting down VM
+12-06 13:20:23.009   505   592 D ActivityManager: freezing 2231 com.android.messaging
+12-06 13:20:23.222   505   592 D ActivityManager: freezing 2270 com.android.rkpdapp
+12-06 13:20:23.569   505   592 D ActivityManager: freezing 2328 com.android.statementservice
+12-06 13:20:23.637  1040  1040 D TaplEvents: TIS / TouchInteractionService.onInputEvent: MotionEvent { action=ACTION_DOWN, actionButton=0, id[0]=0, x[0]=364.0, y[0]=499.0, toolType[0]=TOOL_TYPE_FINGER, buttonState=0, classification=NONE, metaState=0, flags=0x0, edgeFlags=0x0, pointerCount=1, historySize=0, eventTime=65849, downTime=65849, deviceId=-1, source=0x1002, displayId=0, eventId=-1064837348 }
+12-06 13:20:23.647  1040  1040 D TaplEvents: TIS / TouchInteractionService.onInputEvent: MotionEvent { action=ACTION_UP, actionButton=0, id[0]=0, x[0]=364.0, y[0]=499.0, toolType[0]=TOOL_TYPE_FINGER, buttonState=0, classification=NONE, metaState=0, flags=0x0, edgeFlags=0x0, pointerCount=1, historySize=0, eventTime=65849, downTime=65849, deviceId=-1, source=0x1002, displayId=0, eventId=-808671135 }
+12-06 13:20:23.903  2524  2556 D EGL_emulation: app_time_stats: avg=888.21ms min=37.82ms max=4157.78ms count=5
+12-06 13:20:24.902   798   798 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
+12-06 13:20:25.722  2670  2670 W BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+--
+12-06 13:20:26.048  2672  2672 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-06 13:20:26.051  2672  2672 I AndroidRuntime: Using default boot image
+12-06 13:20:26.051  2672  2672 I AndroidRuntime: Leaving lock profiling enabled
+12-06 13:20:26.053  2672  2672 I app_process: Core platform API reporting enabled, enforcing=false
+12-06 13:20:26.053  2672  2672 I app_process: Using CollectorTypeCC GC.
+12-06 13:20:26.099  2672  2672 D nativeloader: InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+12-06 13:20:26.107  2672  2672 D app_process: Time zone APEX ICU file found: /apex/com.android.tzdata/etc/icu/icu_tzdata.dat
+12-06 13:20:26.107  2672  2672 D app_process: I18n APEX ICU file found: /apex/com.android.i18n/etc/icu/icudt72l.dat
+12-06 13:20:26.111  2672  2672 W app_process: Unexpected CPU variant for x86: x86_64.
+12-06 13:20:26.111  2672  2672 W app_process: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, tremont, kabylake, default
+12-06 13:20:26.112  2672  2672 W app_process: ClassLoaderContext shared library size mismatch. Expected=2, found=0 (PCL[]{PCL[/system/framework/android.test.base.jar*836642756]#PCL[/system/framework/android.test.mock.jar*3186112116]} | PCL[])
+--
+12-06 13:20:26.125  2672  2672 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-06 13:20:26.127  2672  2672 D UiAutomationConnection: Created on user UserHandle{0}
+12-06 13:20:26.127  2672  2672 I UiAutomation: Initialized for user 0 on display 0
+12-06 13:20:26.127  2672  2672 W UiAutomation: Created with deprecatead constructor, assumes DEFAULT_DISPLAY

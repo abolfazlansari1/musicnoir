@@ -1,0 +1,50 @@
+[
+    {
+        "merged": "com.noirmusic.app-debug-54:/drawable_ic_nt_repeat_one.xml.flat",
+        "source": "com.noirmusic.app-main-56:/drawable/ic_nt_repeat_one.xml"
+    },
+    {
+        "merged": "com.noirmusic.app-debug-54:/drawable_ic_nt_shuffle.xml.flat",
+        "source": "com.noirmusic.app-main-56:/drawable/ic_nt_shuffle.xml"
+    },
+    {
+        "merged": "com.noirmusic.app-debug-54:/drawable_ic_nt_heart.xml.flat",
+        "source": "com.noirmusic.app-main-56:/drawable/ic_nt_heart.xml"
+    },
+    {
+        "merged": "com.noirmusic.app-debug-54:/drawable_ic_nt_heart_outline.xml.flat",
+        "source": "com.noirmusic.app-main-56:/drawable/ic_nt_heart_outline.xml"
+    },
+    {
+        "merged": "com.noirmusic.app-debug-54:/drawable_ic_nt_repeat.xml.flat",
+        "source": "com.noirmusic.app-main-56:/drawable/ic_nt_repeat.xml"
+    },
+    {
+        "merged": "com.noirmusic.app-debug-54:/mipmap-anydpi-v26_ic_launcher.xml.flat",
+        "source": "com.noirmusic.app-main-56:/mipmap-anydpi-v26/ic_launcher.xml"
+    },
+    {
+        "merged": "com.noirmusic.app-debug-54:/drawable_ic_noir_mono.xml.flat",
+        "source": "com.noirmusic.app-main-56:/drawable/ic_noir_mono.xml"
+    },
+    {
+        "merged": "com.noirmusic.app-debug-54:/drawable_ic_noir_background.xml.flat",
+        "source": "com.noirmusic.app-main-56:/drawable/ic_noir_background.xml"
+    },
+    {
+        "merged": "com.noirmusic.app-debug-54:/drawable-nodpi_ic_launcher_fg.png.flat",
+        "source": "com.noirmusic.app-main-56:/drawable-nodpi/ic_launcher_fg.png"
+    },
+    {
+        "merged": "com.noirmusic.app-debug-54:/drawable_ic_noir_foreground.xml.flat",
+        "source": "com.noirmusic.app-main-56:/drawable/ic_noir_foreground.xml"
+    },
+    {
+        "merged": "com.noirmusic.app-debug-54:/drawable-nodpi_ic_launcher_bg.png.flat",
+        "source": "com.noirmusic.app-main-56:/drawable-nodpi/ic_launcher_bg.png"
+    },
+    {
+        "merged": "com.noirmusic.app-debug-54:/drawable_ic_stat_noir.xml.flat",
+        "source": "com.noirmusic.app-main-56:/drawable/ic_stat_noir.xml"
+    }
+]
