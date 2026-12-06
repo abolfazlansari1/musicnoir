@@ -224,7 +224,7 @@ private fun NoirRoot(vm: PlayerViewModel) {
                             exit = slideOutVertically { it } + fadeOut() + shrinkVertically()
                         ) {
                             Box(Modifier.fillMaxWidth().height(MiniPlayerHeight)) {
-                                AnimatedVisibility(visible = !expanded, enter = fadeIn(tween(220)), exit = fadeOut(tween(160))) {
+                                FadeHost(visible = !expanded) {
                                     MiniPlayer(onOpen = { expanded = true }, sts = sts, vis = this)
                                 }
                             }
@@ -397,4 +397,9 @@ private fun SplashOverlay() {
             Box(Modifier.fillMaxHeight().fillMaxWidth(.4f).graphicsLayer { translationX = shimmer * size.width * 2.5f }.background(Brush.horizontalGradient(listOf(Color.Transparent, pink, Color.Transparent))))
         }
     }
+}
+
+@Composable
+private fun FadeHost(visible: Boolean, content: @Composable androidx.compose.animation.AnimatedVisibilityScope.() -> Unit) {
+    AnimatedVisibility(visible = visible, enter = fadeIn(tween(220)), exit = fadeOut(tween(160)), content = content)
 }

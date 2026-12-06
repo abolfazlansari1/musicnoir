@@ -1,3 +1,4 @@
+@file:OptIn(androidx.compose.animation.ExperimentalSharedTransitionApi::class)
 package com.noirmusic.app
 
 import androidx.compose.animation.slideInVertically
