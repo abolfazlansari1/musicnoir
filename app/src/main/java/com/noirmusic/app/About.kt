@@ -2,8 +2,10 @@ package com.noirmusic.app
 
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -32,8 +34,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -61,17 +65,28 @@ fun AboutScreen(onBack: () -> Unit) {
         TopBar("About Noir Music", onBack)
         LazyColumn(flingBehavior = rememberSmoothFling(), contentPadding = PaddingValues(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             item {
-                Column(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Box(Modifier.size(136.dp).background(Brush.radialGradient(listOf(N.accent.copy(alpha = .32f), Color.Transparent)), CircleShape))
+                Column(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(Modifier.size(150.dp), contentAlignment = Alignment.Center) {
+                        Canvas(Modifier.size(150.dp)) {
+                            drawCircle(Brush.radialGradient(listOf(N.accent.copy(alpha = .34f), Color.Transparent)), radius = size.minDimension / 2)
+                            drawCircle(N.accent.copy(alpha = .22f), radius = size.minDimension / 2 - 4.dp.toPx(), style = Stroke(1.dp.toPx()))
+                        }
                         Image(
                             painterResource(R.drawable.ic_app_icon), null,
-                            Modifier.size(104.dp).clip(RoundedCornerShape(26.dp))
+                            Modifier.size(104.dp).shadow(22.dp, RoundedCornerShape(26.dp), ambientColor = N.accent, spotColor = N.accent).clip(RoundedCornerShape(26.dp))
                         )
                     }
-                    Spacer(Modifier.height(14.dp))
-                    Text(tx("Noir Music", "نوار موزیک"), color = N.text, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
-                    Text(tf("Version %s", Lang.digits(version)), color = N.muted, fontSize = 13.sp, modifier = Modifier.padding(top = 2.dp))
+                    Spacer(Modifier.height(12.dp))
+                    Text(tx("Noir Music", "نوار موزیک"), color = N.text, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = ls(-.5f))
+                    Spacer(Modifier.height(8.dp))
+                    Row(
+                        Modifier.clip(RoundedCornerShape(50)).background(N.panel2.copy(alpha = .7f)).border(1.dp, Color.White.copy(alpha = .09f), RoundedCornerShape(50)).padding(horizontal = 14.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(Modifier.size(6.dp).clip(CircleShape).background(N.accent))
+                        Spacer(Modifier.width(7.dp))
+                        Text(tf("Version %s", Lang.digits(version)), color = N.text.copy(alpha = .85f), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    }
                 }
             }
             item {
@@ -143,14 +158,16 @@ fun AboutScreen(onBack: () -> Unit) {
 @Composable
 private fun AboutCard(icon: ImageVector, title: String, content: @Composable () -> Unit) {
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = 20.dp).clip(RoundedCornerShape(24.dp)).background(N.panel).hairline(RoundedCornerShape(24.dp)).padding(16.dp)
+        Modifier.fillMaxWidth().padding(horizontal = 18.dp).noirPanel(RoundedCornerShape(24.dp)).padding(16.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(icon, null, tint = N.accent, modifier = Modifier.size(20.dp))
+            Box(Modifier.size(34.dp).clip(RoundedCornerShape(11.dp)).background(N.accent.copy(alpha = .14f)), contentAlignment = Alignment.Center) {
+                Icon(icon, null, tint = N.accent, modifier = Modifier.size(18.dp))
+            }
             Spacer(Modifier.width(10.dp))
             Text(title, color = N.text, fontSize = 16.sp, fontWeight = FontWeight.Bold)
         }
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(12.dp))
         content()
     }
 }

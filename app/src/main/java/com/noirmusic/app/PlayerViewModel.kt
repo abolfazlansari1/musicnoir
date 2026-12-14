@@ -123,6 +123,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
 
     private val listener = object : Player.Listener {
         override fun onEvents(player: Player, events: Player.Events) {
+            if (events.containsAny(Player.EVENT_MEDIA_ITEM_TRANSITION)) lastRecorded = -1L
             if (events.containsAny(
                     Player.EVENT_TIMELINE_CHANGED, Player.EVENT_MEDIA_ITEM_TRANSITION, Player.EVENT_PLAYLIST_METADATA_CHANGED
                 )
@@ -205,6 +206,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
             }
             applyLibrary(list)
             loading = false
+            ArtCache.forgetMisses()
             prefetchArt(sortedTracks)
             tryRestore()
             syncQueue(); syncState()
@@ -374,11 +376,29 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     // ---------- playback sync ----------
+    /**
+     * Resolves a controller item to a track. Falls back to the item's metadata when the id is not in
+     * [known] (for example after the process was restarted), so [queue] never drops entries and its
+     * indices always match the player's media item indices.
+     */
+    private fun trackFor(item: MediaItem?): MusicTrack? {
+        if (item == null) return null
+        val id = item.mediaId.toLongOrNull() ?: return null
+        known[id]?.let { return it }
+        val meta = item.mediaMetadata
+        val title = meta.title?.toString()?.takeIf { it.isNotBlank() } ?: tr("Unknown title")
+        val artist = meta.artist?.toString()?.takeIf { it.isNotBlank() } ?: tr("Unknown artist")
+        val album = meta.albumTitle?.toString()?.takeIf { it.isNotBlank() } ?: tr("Unknown album")
+        val t = MusicTrack(id, title, artist, album, 0L, item.localConfiguration?.uri ?: Uri.EMPTY, 0L, null, folder = "External")
+        known[id] = t
+        return t
+    }
+
     private fun syncQueue() {
         val c = controller ?: return
         val n = c.mediaItemCount
         val list = ArrayList<MusicTrack>(n)
-        for (i in 0 until n) known[c.getMediaItemAt(i).mediaId.toLongOrNull()]?.let { list.add(it) }
+        for (i in 0 until n) trackFor(c.getMediaItemAt(i))?.let { list.add(it) }
         queue = list
     }
 
@@ -390,14 +410,14 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         speed = c.playbackParameters.speed
         pitch = c.playbackParameters.pitch
         queueIndex = c.currentMediaItemIndex
-        val now = c.currentMediaItem?.mediaId?.toLongOrNull()?.let { known[it] }
+        val now = trackFor(c.currentMediaItem)
         if (now?.id != current?.id) {
             current = now
             if (now != null) updateArtColor(now) else artColor = null
         }
         duration = if (c.duration > 0) c.duration else (current?.duration ?: 0L)
         val ni = c.nextMediaItemIndex
-        upNext = if (ni in 0 until c.mediaItemCount) known[c.getMediaItemAt(ni).mediaId.toLongOrNull()] else null
+        upNext = if (ni in 0 until c.mediaItemCount) trackFor(c.getMediaItemAt(ni)) else null
     }
 
     private fun updateArtColor(t: MusicTrack) {

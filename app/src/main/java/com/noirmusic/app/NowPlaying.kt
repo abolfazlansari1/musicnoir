@@ -159,12 +159,12 @@ fun NowPlayingScreen(onClose: () -> Unit, sts: SharedTransitionScope? = null, vi
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(colorStops = arrayOf(0f to Color.Black.copy(alpha = .10f), .5f to N.bg.copy(alpha = .45f), .9f to N.bg.copy(alpha = .94f)))))
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 22.dp)) {
             Row(Modifier.fillMaxWidth().dragToDismiss(offsetY, onClose), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onClose) { Icon(Icons.Rounded.KeyboardArrowDown, t("Close player"), tint = N.text, modifier = Modifier.size(30.dp)) }
+                NoirIconButton(Icons.Rounded.KeyboardArrowDown, "Close player", onClose, size = 42.dp, iconSize = 24.dp, tint = N.text)
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(t("NOW PLAYING"), color = N.text.copy(alpha = .7f), fontSize = 11.sp, letterSpacing = ls(2f), fontWeight = FontWeight.Bold)
-                    if (vm.queue.isNotEmpty()) Text(tf("%s of %s", vm.queueIndex + 1, vm.queue.size), color = N.muted, fontSize = 11.sp)
+                    Eyebrow("NOW PLAYING", color = N.text.copy(alpha = .82f))
+                    if (vm.queue.isNotEmpty()) Text(tf("%s of %s", vm.queueIndex + 1, vm.queue.size), color = N.muted, fontSize = 11.sp, modifier = Modifier.padding(top = 2.dp))
                 }
-                IconButton(onClick = { ui.menu(track) }) { Icon(Icons.Rounded.MoreVert, t("More"), tint = N.text) }
+                NoirIconButton(Icons.Rounded.MoreVert, "More", { ui.menu(track) }, size = 42.dp, iconSize = 20.dp, tint = N.text)
             }
 
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(vertical = 8.dp)) {
@@ -174,52 +174,64 @@ fun NowPlayingScreen(onClose: () -> Unit, sts: SharedTransitionScope? = null, vi
                 }
             }
 
-            Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 AnimatedContent(track, label = "titles", modifier = Modifier.weight(1f), transitionSpec = { fadeIn(tween(250)) togetherWith fadeOut(tween(150)) }) { t ->
                     Column {
-                        Text(t.title, color = N.text, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, modifier = Modifier.basicMarquee())
-                        Text(t.artist, color = N.text.copy(alpha = .7f), fontSize = 16.sp, maxLines = 1, modifier = Modifier.padding(top = 2.dp).clip(RoundedCornerShape(6.dp)).clickable { onClose(); ui.navigate(Route.Artist(t.artist)) }.basicMarquee())
+                        Text(t.title, color = N.text, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = ls(-.5f), maxLines = 1, modifier = Modifier.basicMarquee())
+                        Text(t.artist, color = N.accentSoft, fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 1, modifier = Modifier.padding(top = 3.dp).clip(RoundedCornerShape(6.dp)).clickable { onClose(); ui.navigate(Route.Artist(t.artist)) }.basicMarquee())
                     }
                 }
-                FavoriteButton(vm.isFavorite(track.id), { vm.toggleFavorite(track) })
+                Spacer(Modifier.width(6.dp))
+                FavoriteButton(vm.isFavorite(track.id), { vm.toggleFavorite(track) }, size = 28.dp)
             }
 
             SeekSection()
 
-            Ltr { Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Ltr { Row(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 2.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 ControlIcon(Icons.Rounded.Shuffle, "Shuffle", vm.shuffle) { vm.toggleShuffle() }
-                Icon(Icons.Rounded.SkipPrevious, t("Previous"), tint = N.text, modifier = Modifier.size(44.dp).clip(CircleShape).bounceClick { vm.previous() }.padding(4.dp))
-                Box(Modifier.size(80.dp).shadow(20.dp, CircleShape, ambientColor = N.accent, spotColor = N.accent).clip(CircleShape).background(Brush.linearGradient(listOf(N.accentSoft, N.accent, androidx.compose.ui.graphics.lerp(N.accent, Color(0xFFFF5CD2), .45f)))).bounceClick { haptic(); vm.togglePlay() }, contentAlignment = Alignment.Center) {
-                    PlayPauseIcon(vm.isPlaying, N.onAccent, Modifier.size(42.dp))
-                }
-                Icon(Icons.Rounded.SkipNext, t("Next"), tint = N.text, modifier = Modifier.size(44.dp).clip(CircleShape).bounceClick { vm.next() }.padding(4.dp))
+                Box(
+                    Modifier.size(50.dp).clip(CircleShape).background(Color.White.copy(alpha = .07f)).border(1.dp, Color.White.copy(alpha = .10f), CircleShape)
+                        .bounceClick { vm.previous() },
+                    contentAlignment = Alignment.Center
+                ) { Icon(Icons.Rounded.SkipPrevious, t("Previous"), tint = N.text, modifier = Modifier.size(28.dp)) }
+                Box(
+                    Modifier.size(78.dp).shadow(24.dp, CircleShape, ambientColor = N.accent, spotColor = N.accent).clip(CircleShape)
+                        .background(Brush.linearGradient(listOf(N.accentSoft, N.accent, androidx.compose.ui.graphics.lerp(N.accent, Color(0xFFFF5CD2), .42f))))
+                        .bounceClick { haptic(); vm.togglePlay() },
+                    contentAlignment = Alignment.Center
+                ) { PlayPauseIcon(vm.isPlaying, N.onAccent, Modifier.size(40.dp)) }
+                Box(
+                    Modifier.size(50.dp).clip(CircleShape).background(Color.White.copy(alpha = .07f)).border(1.dp, Color.White.copy(alpha = .10f), CircleShape)
+                        .bounceClick { vm.next() },
+                    contentAlignment = Alignment.Center
+                ) { Icon(Icons.Rounded.SkipNext, t("Next"), tint = N.text, modifier = Modifier.size(28.dp)) }
                 ControlIcon(if (vm.repeat == Player.REPEAT_MODE_ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat, "Repeat", vm.repeat != Player.REPEAT_MODE_OFF) { vm.cycleRepeat() }
             } }
 
             vm.upNext?.let { nx ->
                 Row(
-                    Modifier.fillMaxWidth().padding(top = 4.dp).clip(RoundedCornerShape(18.dp)).background(Color.White.copy(alpha = .07f))
-                        .clickable { ui.showQueue() }.padding(8.dp),
+                    Modifier.fillMaxWidth().padding(top = 6.dp).noirPanel(RoundedCornerShape(20.dp), N.panel2, .62f)
+                        .clickable { ui.showQueue() }.padding(horizontal = 10.dp, vertical = 9.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Artwork(nx, Modifier.size(38.dp), px = 96, corner = 10.dp)
+                    Artwork(nx, Modifier.size(40.dp), px = 96, corner = 12.dp)
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(t("UP NEXT"), color = N.muted, fontSize = 10.sp, letterSpacing = ls(1.5f), fontWeight = FontWeight.Bold)
-                        Text("${nx.title}  •  ${nx.artist}", color = N.text.copy(alpha = .9f), fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Eyebrow("UP NEXT", color = N.accentSoft)
+                        Text("${nx.title}  ·  ${nx.artist}", color = N.text.copy(alpha = .92f), fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 1.dp))
                     }
-                    Icon(Icons.Rounded.QueueMusic, null, tint = N.muted, modifier = Modifier.padding(horizontal = 8.dp).size(20.dp))
+                    Icon(Icons.Rounded.QueueMusic, null, tint = N.muted, modifier = Modifier.padding(horizontal = 6.dp).size(20.dp))
                 }
             }
             Row(
-                Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 8.dp).clip(RoundedCornerShape(28.dp)).background(Color.White.copy(alpha = .06f)).padding(horizontal = 6.dp),
-                horizontalArrangement = Arrangement.SpaceEvenly
+                Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 6.dp).noirPanel(RoundedCornerShape(26.dp), N.panel2, .55f).padding(horizontal = 4.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically
             ) {
-                ControlIcon(Icons.Rounded.Lyrics, "Lyrics", showLyrics) { showLyrics = !showLyrics }
-                ControlIcon(Icons.Rounded.Speed, "Speed and pitch", vm.speed != 1f || vm.pitch != 1f) { ui.showSpeed() }
-                ControlIcon(Icons.Rounded.Timer, "Sleep timer", sleepActive > 0 || endOfTrack) { ui.showSleep() }
-                ControlIcon(Icons.Rounded.Equalizer, "Equalizer", false) { ui.navigate(Route.Equalizer) }
-                ControlIcon(Icons.Rounded.QueueMusic, "Queue", false) { ui.showQueue() }
+                DockIcon(Icons.Rounded.Lyrics, "Lyrics", showLyrics) { showLyrics = !showLyrics }
+                DockIcon(Icons.Rounded.Speed, "Speed and pitch", vm.speed != 1f || vm.pitch != 1f) { ui.showSpeed() }
+                DockIcon(Icons.Rounded.Timer, "Sleep timer", sleepActive > 0 || endOfTrack) { ui.showSleep() }
+                DockIcon(Icons.Rounded.Equalizer, "Equalizer", false) { ui.navigate(Route.Equalizer) }
+                DockIcon(Icons.Rounded.QueueMusic, "Queue", false) { ui.showQueue() }
             }
         }
     }
@@ -227,8 +239,22 @@ fun NowPlayingScreen(onClose: () -> Unit, sts: SharedTransitionScope? = null, vi
 
 @Composable
 private fun ControlIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, desc: String, active: Boolean, onClick: () -> Unit) {
-    val tint by animateColorAsState(if (active) N.accent else N.text.copy(alpha = .75f), label = "ctl")
-    IconButton(onClick = onClick) { Icon(icon, t(desc), tint = tint) }
+    val tint by animateColorAsState(if (active) N.accent else N.text.copy(alpha = .62f), label = "ctl")
+    Column(Modifier.clip(RoundedCornerShape(14.dp)).bounceClick(onClick = onClick).padding(horizontal = 10.dp, vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Icon(icon, t(desc), tint = tint, modifier = Modifier.size(23.dp))
+        Spacer(Modifier.height(4.dp))
+        Box(Modifier.size(4.dp).clip(CircleShape).background(if (active) N.accent else Color.Transparent))
+    }
+}
+
+@Composable
+private fun DockIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, desc: String, active: Boolean, onClick: () -> Unit) {
+    val tint by animateColorAsState(if (active) N.accent else N.text.copy(alpha = .68f), label = "dock")
+    Column(Modifier.clip(RoundedCornerShape(16.dp)).bounceClick(onClick = onClick).padding(horizontal = 13.dp, vertical = 9.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Icon(icon, t(desc), tint = tint, modifier = Modifier.size(22.dp))
+        Spacer(Modifier.height(5.dp))
+        Box(Modifier.size(4.dp).clip(CircleShape).background(if (active) N.accent else Color.Transparent))
+    }
 }
 
 @Composable
@@ -237,11 +263,11 @@ private fun SeekSection() { Ltr { SeekSectionInner() } }
 @Composable
 private fun SeekSectionInner() {
     val vm = LocalVm.current
-    Column(Modifier.fillMaxWidth()) {
-        SeekBar(progress = if (vm.duration > 0) vm.position.toFloat() / vm.duration else 0f, onSeek = { vm.seekFraction(it) }, color = N.text)
+    Column(Modifier.fillMaxWidth().padding(top = 6.dp)) {
+        SeekBar(progress = if (vm.duration > 0) vm.position.toFloat() / vm.duration else 0f, onSeek = { vm.seekFraction(it) }, color = N.accent)
         Row(Modifier.fillMaxWidth().padding(horizontal = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(formatTime(vm.position), color = N.text.copy(alpha = .65f), fontSize = 12.sp, modifier = Modifier.weight(1f))
-            Text(formatTime(vm.duration), color = N.text.copy(alpha = .65f), fontSize = 12.sp, modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.End)
+            Text(formatTime(vm.position), color = N.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+            Text(formatTime(vm.duration), color = N.muted, fontSize = 12.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.End)
         }
     }
 }
@@ -286,12 +312,19 @@ private fun LyricsView(track: MusicTrack) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         when (val s = vm.lyrics) {
             LyricsState.Idle, LyricsState.Loading -> CircularProgressIndicator(color = N.accent)
-            is LyricsState.Message -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(s.text, color = N.text.copy(alpha = .8f), fontSize = 15.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                Spacer(Modifier.height(14.dp))
-                Button(onClick = { vm.loadLyrics(track, true) }, colors = ButtonDefaults.buttonColors(containerColor = N.accent, contentColor = N.onAccent)) { Text(t("Try again"), fontWeight = FontWeight.Bold) }
-                Spacer(Modifier.height(8.dp))
-                OutlinedButton(onClick = { picker.launch(arrayOf("*/*")) }) { Text(t("Import .lrc or .txt file"), color = N.text) }
+            is LyricsState.Message -> Column(Modifier.padding(horizontal = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(Modifier.size(58.dp).clip(RoundedCornerShape(18.dp)).background(N.accent.copy(alpha = .12f)), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Rounded.Lyrics, null, tint = N.accent, modifier = Modifier.size(26.dp))
+                }
+                Spacer(Modifier.height(16.dp))
+                Text(s.text, color = N.text.copy(alpha = .86f), fontSize = 15.sp, lineHeight = 23.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                Spacer(Modifier.height(18.dp))
+                PillButton("Try again", { vm.loadLyrics(track, true) })
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    t("Import .lrc or .txt file"), color = N.accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.clip(RoundedCornerShape(50)).clickable { picker.launch(arrayOf("*/*")) }.padding(horizontal = 14.dp, vertical = 9.dp)
+                )
             }
             is LyricsState.Loaded -> LyricsList(s) { picker.launch(arrayOf("*/*")) }
         }
@@ -310,7 +343,7 @@ private fun LyricsList(s: LyricsState.Loaded, onImport: () -> Unit) {
     LazyColumn(Modifier.fillMaxSize(), flingBehavior = rememberSmoothFling(), state = listState, contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 90.dp)) {
         itemsIndexed(s.lines) { i, line ->
             val isActive = i == active
-            val color by animateColorAsState(if (!s.synced || isActive) N.text else N.text.copy(alpha = .38f), tween(250), label = "lc")
+            val color by animateColorAsState(if (!s.synced || isActive) N.text else N.text.copy(alpha = .34f), tween(250), label = "lc")
             val sc by animateFloatAsState(if (isActive) 1.05f else 1f, spring(stiffness = Spring.StiffnessLow), label = "ls")
             Text(
                 line.text.ifBlank { "♪" }, color = color, fontSize = 22.sp, fontWeight = FontWeight.Bold, lineHeight = 30.sp,
@@ -385,8 +418,9 @@ fun MiniPlayer(onOpen: () -> Unit, sts: SharedTransitionScope? = null, vis: Anim
                         onDragStart = { dx = 0f; dy = 0f },
                         onDragEnd = {
                             val horizontal = kotlin.math.abs(dx) > kotlin.math.abs(dy)
-                            if (horizontal && dx > 140f) { dir = -1; vm.previous() }
-                            else if (horizontal && dx < -140f) { dir = 1; vm.next() }
+                            val s = if (Lang.isFa) -dx else dx
+                            if (horizontal && s > 140f) { dir = -1; vm.previous() }
+                            else if (horizontal && s < -140f) { dir = 1; vm.next() }
                             else if (!horizontal && dy < -60f) onOpen()
                             scope.launch { x.animateTo(0f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMediumLow)) }
                             scope.launch { lift.animateTo(0f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMediumLow)) }

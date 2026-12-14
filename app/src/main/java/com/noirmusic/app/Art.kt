@@ -11,6 +11,7 @@ import android.util.Size
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -51,6 +52,8 @@ object ArtCache {
 
     fun key(id: Long, px: Int) = "$id:$px"
     fun peek(key: String): Bitmap? = cache.get(key)
+    /** Lets previously missing artwork be retried after the library is rescanned. */
+    fun forgetMisses() { misses.clear() }
 
     suspend fun load(ctx: Context, id: Long, uri: Uri, artUri: Uri?, px: Int): Bitmap? = withContext(decoder) {
         val k = key(id, px)
@@ -137,5 +140,7 @@ fun Artwork(track: MusicTrack?, modifier: Modifier = Modifier, px: Int = 256, co
         } else {
             Icon(Icons.Rounded.MusicNote, null, tint = Color.White.copy(alpha = .55f), modifier = Modifier.fillMaxSize(.42f))
         }
+        // subtle rim light so covers sit on dark surfaces instead of floating flat
+        Box(Modifier.matchParentSize().border(1.dp, Color.White.copy(alpha = .09f), shape))
     }
 }

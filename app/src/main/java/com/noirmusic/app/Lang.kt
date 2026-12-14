@@ -232,5 +232,9 @@ val FaStrings: Map<String, String> = mapOf(
     "Could not load lyrics. Check your internet connection." to "بارگذاری متن ممکن نشد. اتصال اینترنت را بررسی کنید.",
     "Lyrics could not be read." to "متن آهنگ خوانده نشد.",
     "Unknown title" to "عنوان نامشخص", "Unknown artist" to "هنرمند نامشخص", "Unknown album" to "آلبوم نامشخص",
-    "Various artists" to "هنرمندان مختلف", "Internal storage" to "حافظه داخلی", "External" to "خارجی"
+    "Various artists" to "هنرمندان مختلف", "Internal storage" to "حافظه داخلی", "External" to "خارجی",
+
+    // 3.18 redesign additions
+    "%s songs • %s artists" to "%s آهنگ • %s هنرمند",
+    "Presets" to "پریست‌ها", "Equalizer curve" to "نمودار اکولایزر", "Enhancements" to "افزایش کیفیت صدا"
 )

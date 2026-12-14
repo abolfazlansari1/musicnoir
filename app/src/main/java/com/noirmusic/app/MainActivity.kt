@@ -115,11 +115,11 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         Lang.init(this)
         installSplashScreen()
+        super.onCreate(savedInstanceState)
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT)
         )
-        super.onCreate(savedInstanceState)
         setContent {
             NoirTheme(vm.accent, vm.amoled) { NoirRoot(vm) }
         }
@@ -204,9 +204,9 @@ private fun NoirRoot(vm: PlayerViewModel) {
     CompositionLocalProvider(LocalVm provides vm, LocalUi provides ui) {
         SharedTransitionLayout {
         val sts = this
-        Box(Modifier.fillMaxSize().background(N.bg)) {
+        Box(Modifier.fillMaxSize()) {
             val glow by animateColorAsState(vm.artColor ?: N.accent, tween(900), label = "rootglow")
-            Box(Modifier.fillMaxWidth().height(340.dp).background(Brush.verticalGradient(listOf(glow.copy(alpha = .26f), Color.Transparent))))
+            Box(Modifier.fillMaxSize().noirBackdrop(glow, .17f))
             val depth by animateFloatAsState(if (expanded) 1f else 0f, tween(420, easing = FastOutSlowInEasing), label = "depth")
             Scaffold(
                 modifier = Modifier.graphicsLayer {
@@ -296,20 +296,23 @@ private fun NoirRoot(vm: PlayerViewModel) {
 @Composable
 private fun NoirNavBar(selected: Int, onMain: Boolean, onSelect: (Int) -> Unit) {
     val items = listOf(t("Home") to Icons.Rounded.Home, t("Library") to Icons.Rounded.LibraryMusic, t("Search") to Icons.Rounded.Search, t("Settings") to Icons.Rounded.Settings)
-    val shape = RoundedCornerShape(32.dp)
-    Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 10.dp)) {
+    val shape = RoundedCornerShape(28.dp)
+    Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 14.dp, end = 14.dp, top = 6.dp, bottom = 10.dp)) {
         BoxWithConstraints(
-            Modifier.fillMaxWidth().height(66.dp)
-                .shadow(16.dp, shape, ambientColor = Color.Black, spotColor = Color.Black)
-                .clip(shape).background(N.panel).border(1.dp, Color.White.copy(alpha = .08f), shape)
+            Modifier.fillMaxWidth().height(64.dp)
+                .shadow(22.dp, shape, ambientColor = Color.Black, spotColor = Color.Black)
+                .clip(shape)
+                .background(Brush.verticalGradient(listOf(N.panel2.copy(alpha = .96f), N.panel.copy(alpha = .98f))))
+                .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = .15f), Color.White.copy(alpha = .04f))), shape)
         ) {
             val itemW = maxWidth / items.size
             val x by animateDpAsState(itemW * selected, spring(Spring.DampingRatioLowBouncy, Spring.StiffnessMediumLow), label = "navx")
             val show by animateFloatAsState(if (onMain) 1f else 0f, tween(220), label = "navshow")
             Box(
-                Modifier.offset(x = x).width(itemW).fillMaxHeight().padding(6.dp)
-                    .graphicsLayer { alpha = show; scaleX = .9f + .1f * show; scaleY = .9f + .1f * show }
-                    .clip(RoundedCornerShape(26.dp)).background(N.accent.copy(alpha = .18f))
+                Modifier.offset(x = x).width(itemW).fillMaxHeight().padding(7.dp)
+                    .graphicsLayer { alpha = show; scaleX = .92f + .08f * show; scaleY = .92f + .08f * show }
+                    .clip(RoundedCornerShape(21.dp)).background(N.accent.copy(alpha = .16f))
+                    .border(1.dp, N.accent.copy(alpha = .34f), RoundedCornerShape(21.dp))
             )
             Row(Modifier.fillMaxSize()) {
                 items.forEachIndexed { i, (label, icon) ->
@@ -321,8 +324,8 @@ private fun NoirNavBar(selected: Int, onMain: Boolean, onSelect: (Int) -> Unit) 
                             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onSelect(i) },
                         verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Icon(icon, label, tint = tint, modifier = Modifier.size(24.dp).graphicsLayer { val k = 1f + .14f * lift; scaleX = k; scaleY = k; translationY = -2.dp.toPx() * lift })
-                        Text(label, color = tint, fontSize = 11.sp, fontWeight = if (sel) FontWeight.SemiBold else FontWeight.Medium, modifier = Modifier.padding(top = 3.dp))
+                        Icon(icon, label, tint = tint, modifier = Modifier.size(23.dp).graphicsLayer { val k = 1f + .10f * lift; scaleX = k; scaleY = k; translationY = -1.5.dp.toPx() * lift })
+                        Text(label, color = tint, fontSize = 10.5.sp, fontWeight = if (sel) FontWeight.Bold else FontWeight.Medium, modifier = Modifier.padding(top = 3.dp))
                     }
                 }
             }
@@ -342,12 +345,16 @@ private fun ToastHost(vm: PlayerViewModel, expanded: Boolean, modifier: Modifier
         enter = slideInVertically(tween(260)) { it / 2 } + fadeIn(tween(200)),
         exit = slideOutVertically(tween(200)) { it / 2 } + fadeOut(tween(160))
     ) {
-        Box(
+        Row(
             Modifier.padding(bottom = if (expanded) 96.dp else 168.dp, start = 24.dp, end = 24.dp)
-                .navigationBarsPadding()
-                .clip(RoundedCornerShape(50)).background(N.panel2).hairline(RoundedCornerShape(50))
-                .padding(horizontal = 20.dp, vertical = 12.dp)
-        ) { Text(shown, color = N.text, fontSize = 14.sp, fontWeight = FontWeight.Medium) }
+                .navigationBarsPadding().noirPanel(RoundedCornerShape(50), N.panel2)
+                .padding(horizontal = 18.dp, vertical = 11.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(Modifier.size(6.dp).clip(CircleShape).background(N.accent))
+            Spacer(Modifier.width(10.dp))
+            Text(shown, color = N.text, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+        }
     }
 }
 

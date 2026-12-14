@@ -43,6 +43,12 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -115,6 +121,7 @@ import java.util.Locale
 
 // ============================ SEARCH ============================
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun SearchScreen(state: LazyListState) {
     val vm = LocalVm.current
@@ -134,46 +141,50 @@ fun SearchScreen(state: LazyListState) {
     val currentId = vm.current?.id
     Column(Modifier.fillMaxSize()) {
         ScreenTitle("Search")
-        OutlinedTextField(
-            query, { query = it }, Modifier.fillMaxWidth().padding(horizontal = 18.dp),
-            placeholder = { Text(t("Songs, artists, albums"), color = N.muted) },
-            leadingIcon = { Icon(Icons.Rounded.Search, null, tint = N.muted) },
-            trailingIcon = { if (query.isNotEmpty()) IconButton(onClick = { query = "" }) { Icon(Icons.Rounded.Close, t("Clear"), tint = N.muted) } },
-            singleLine = true, shape = RoundedCornerShape(18.dp),
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            keyboardActions = KeyboardActions(onSearch = { keyboard?.hide(); vm.addSearch(query) }),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = N.accent, unfocusedBorderColor = Color(0xFF3A3047),
-                focusedContainerColor = N.panel, unfocusedContainerColor = N.panel, cursorColor = N.accent,
-                focusedTextColor = N.text, unfocusedTextColor = N.text
-            )
-        )
+        SearchField(query, { query = it }, { query = "" }, { keyboard?.hide(); vm.addSearch(query) })
         Spacer(Modifier.height(10.dp))
         when {
             q.isEmpty() && vm.searchHistory.isEmpty() -> EmptyState(icon = Icons.Rounded.Search, title = "Search your library", subtitle = "Type a song, artist or album name. Persian and Arabic letters match each other.")
-            q.isEmpty() -> Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp)) {
+            q.isEmpty() -> Column(
+                Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 4.dp).noirPanel(RoundedCornerShape(24.dp)).padding(16.dp)
+            ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(t("Recent searches"), color = N.text, fontWeight = FontWeight.Bold, fontSize = 16.sp, modifier = Modifier.weight(1f))
-                    TextButton(onClick = { vm.clearSearchHistory() }) { Text(t("Clear"), color = N.accent) }
+                    Eyebrow("Recent searches", color = N.muted)
+                    Spacer(Modifier.weight(1f))
+                    Text(
+                        t("Clear"), color = N.accent, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                        modifier = Modifier.clip(RoundedCornerShape(50)).clickable { vm.clearSearchHistory() }.padding(horizontal = 10.dp, vertical = 5.dp)
+                    )
                 }
-                vm.searchHistory.forEach { h ->
-                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { query = h }.padding(vertical = 12.dp, horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Rounded.History, null, tint = N.muted, modifier = Modifier.size(20.dp))
-                        Spacer(Modifier.width(14.dp))
-                        Text(h, color = N.text, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Spacer(Modifier.height(12.dp))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    vm.searchHistory.forEach { h ->
+                        Row(
+                            Modifier.clip(RoundedCornerShape(50)).background(N.panel2.copy(alpha = .7f))
+                                .border(1.dp, Color.White.copy(alpha = .08f), RoundedCornerShape(50)).clickable { query = h }
+                                .padding(start = 10.dp, end = 14.dp, top = 8.dp, bottom = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(Icons.Rounded.History, null, tint = N.accent, modifier = Modifier.size(15.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(h, color = N.text, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
                     }
                 }
             }
             songs.isEmpty() && albums.isEmpty() && artists.isEmpty() -> EmptyState(icon = Icons.Rounded.Search, title = "No results", subtitle = tf("Nothing matches \"%s\".", query))
-            else -> LazyColumn(flingBehavior = rememberSmoothFling(), state = state, contentPadding = PaddingValues(bottom = 16.dp)) {
+            else -> LazyColumn(flingBehavior = rememberSmoothFling(), state = state, contentPadding = PaddingValues(bottom = 24.dp)) {
                 if (artists.isNotEmpty()) {
                     item { SectionHeader("Artists") }
                     item {
                         LazyRow(flingBehavior = rememberSmoothFling(), contentPadding = PaddingValues(horizontal = 18.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                             items(artists, key = { "ar${it.name}" }) { a ->
                                 Column(Modifier.width(92.dp).bounceClick { ui.navigate(Route.Artist(a.name)) }, horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Artwork(a.tracks.first(), Modifier.size(84.dp), px = 200, corner = 42.dp)
-                                    Text(a.name, color = N.text, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
+                                    Box(Modifier.size(86.dp), contentAlignment = Alignment.Center) {
+                                        Box(Modifier.size(86.dp).clip(CircleShape).border(1.dp, N.accent.copy(alpha = .25f), CircleShape))
+                                        Artwork(a.tracks.first(), Modifier.size(78.dp), px = 200, corner = 39.dp)
+                                    }
+                                    Text(a.name, color = N.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 7.dp))
                                 }
                             }
                         }
@@ -183,19 +194,56 @@ fun SearchScreen(state: LazyListState) {
                     item { SectionHeader("Albums") }
                     item {
                         LazyRow(flingBehavior = rememberSmoothFling(), contentPadding = PaddingValues(horizontal = 18.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                            items(albums, key = { "al${it.id}" }) { a -> AlbumCard(a, Modifier.width(130.dp)) { ui.navigate(Route.Album(a.id)) } }
+                            items(albums, key = { "al${it.id}" }) { a -> AlbumCard(a, Modifier.width(134.dp)) { ui.navigate(Route.Album(a.id)) } }
                         }
                     }
                 }
                 if (songs.isNotEmpty()) {
                     item { SectionHeader(tf("Songs (%s)", songs.size)) }
                     itemsIndexed(songs, key = { _, t -> t.id }) { i, t ->
-                        TrackRow(t, t.id == currentId, vm.isPlaying, { keyboard?.hide(); vm.addSearch(query); vm.play(songs, i, false) })
+                        TrackRow(t, t.id == currentId, vm.isPlaying, { keyboard?.hide(); vm.addSearch(query); vm.play(songs, i, false) }, modifier = Modifier.staggerIn(i))
                     }
                 }
             }
         }
     }
+}
+
+/** Hand-built search field so the most-used input in the app does not look like a stock Material text box. */
+@Composable
+private fun SearchField(query: String, onQuery: (String) -> Unit, onClear: () -> Unit, onSubmit: () -> Unit) {
+    val focus = remember { MutableInteractionSource() }
+    val focused by focus.collectIsFocusedAsState()
+    val shape = RoundedCornerShape(20.dp)
+    val rim by animateColorAsState(if (focused) N.accent.copy(alpha = .85f) else Color.White.copy(alpha = .09f), label = "srim")
+    val iconTint by animateColorAsState(if (focused || query.isNotEmpty()) N.accent else N.muted, label = "sicon")
+    BasicTextField(
+        value = query, onValueChange = onQuery, singleLine = true,
+        textStyle = TextStyle(color = N.text, fontSize = 15.sp, fontWeight = FontWeight.Medium),
+        cursorBrush = SolidColor(N.accent),
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        keyboardActions = KeyboardActions(onSearch = { onSubmit() }),
+        interactionSource = focus,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp).clip(shape)
+            .background(Brush.verticalGradient(listOf(N.panel2.copy(alpha = .78f), N.panel.copy(alpha = .92f))))
+            .border(1.dp, rim, shape).padding(horizontal = 14.dp, vertical = 14.dp),
+        decorationBox = { inner ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Rounded.Search, null, tint = iconTint, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(10.dp))
+                Box(Modifier.weight(1f)) {
+                    if (query.isEmpty()) Text(t("Songs, artists, albums"), color = N.muted, fontSize = 15.sp)
+                    inner()
+                }
+                if (query.isNotEmpty()) {
+                    Spacer(Modifier.width(8.dp))
+                    Box(Modifier.size(24.dp).clip(CircleShape).background(N.panel2).clickable(onClick = onClear), contentAlignment = Alignment.Center) {
+                        Icon(Icons.Rounded.Close, t("Clear"), tint = N.muted, modifier = Modifier.size(15.dp))
+                    }
+                }
+            }
+        }
+    )
 }
 
 // ============================ SETTINGS ============================
@@ -457,20 +505,38 @@ fun SettingsScreen(state: LazyListState) {
 @Composable
 fun EqualizerScreen(onBack: () -> Unit) {
     val fx by AudioFx.state.collectAsState()
-    LazyColumn(Modifier.fillMaxSize(), flingBehavior = rememberSmoothFling(), contentPadding = PaddingValues(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        item { TopBar("Equalizer", onBack) { TextButton(onClick = { AudioFx.reset() }, enabled = fx.available) { Text(t("Reset"), color = if (fx.available) N.accent else N.muted) } } }
+    LazyColumn(Modifier.fillMaxSize(), flingBehavior = rememberSmoothFling(), contentPadding = PaddingValues(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp).clip(RoundedCornerShape(20.dp)).background(N.panel).padding(16.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(t("Audio effects"), color = N.text, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            TopBar("Equalizer", onBack) {
+                TextButton(onClick = { AudioFx.reset() }, enabled = fx.available) { Text(t("Reset"), color = if (fx.available) N.accent else N.muted, fontWeight = FontWeight.Bold) }
+            }
+        }
+        item {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 18.dp).noirPanel(RoundedCornerShape(24.dp)).padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(Modifier.size(42.dp).clip(RoundedCornerShape(14.dp)).background(N.accent.copy(alpha = .15f)), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Rounded.Equalizer, null, tint = N.accent, modifier = Modifier.size(22.dp))
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(t("Audio effects"), color = N.text, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 3.dp)) {
+                        Box(Modifier.size(6.dp).clip(CircleShape).background(if (fx.available && fx.enabled) N.accent else N.muted.copy(alpha = .55f)))
+                        Spacer(Modifier.width(6.dp))
                         Text(t(if (fx.available) (if (fx.enabled) "On" else "Off") else "Not available on this device"), color = N.muted, fontSize = 12.sp)
                     }
-                    NoirSwitch(fx.enabled) { AudioFx.setEnabled(it) }
                 }
-                if (fx.available && fx.presets.isNotEmpty()) {
-                    Spacer(Modifier.height(12.dp))
-                    LazyRow(flingBehavior = rememberSmoothFling(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                NoirSwitch(fx.enabled) { AudioFx.setEnabled(it) }
+            }
+        }
+        if (fx.available && fx.presets.isNotEmpty()) {
+            item {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp).noirPanel(RoundedCornerShape(24.dp)).padding(vertical = 14.dp)) {
+                    Eyebrow("Presets", color = N.muted, modifier = Modifier.padding(horizontal = 16.dp))
+                    Spacer(Modifier.height(10.dp))
+                    LazyRow(flingBehavior = rememberSmoothFling(), contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         item { NoirChip("Custom", fx.preset == -1, { }) }
                         itemsIndexed(fx.presets) { i, name -> NoirChip(name, fx.preset == i, { AudioFx.usePreset(i) }) }
                     }
@@ -479,13 +545,15 @@ fun EqualizerScreen(onBack: () -> Unit) {
         }
         if (fx.available) {
             item {
-                Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp).clip(RoundedCornerShape(20.dp)).background(N.panel).padding(vertical = 16.dp, horizontal = 8.dp)) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp).noirPanel(RoundedCornerShape(24.dp)).padding(vertical = 16.dp, horizontal = 8.dp)) {
+                    Eyebrow("Equalizer curve", color = N.muted, modifier = Modifier.padding(horizontal = 12.dp))
+                    Spacer(Modifier.height(6.dp))
                     EqCurve(fx.levels, fx.minLevel, fx.maxLevel, fx.enabled)
                     Spacer(Modifier.height(10.dp))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                         fx.levels.withIndex().let { if (Lang.isFa) it.reversed() else it.toList() }.forEach { (i, level) ->
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text(Lang.digits(String.format(Locale.US, "%+.1f", level / 100f)), color = N.muted, fontSize = 10.sp)
+                                Text(Lang.digits(String.format(Locale.US, "%+.1f", level / 100f)), color = if (fx.enabled) N.accentSoft else N.muted, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
                                 Spacer(Modifier.height(6.dp))
                                 BandSlider(level, fx.minLevel, fx.maxLevel, fx.enabled) { AudioFx.setBand(i, it) }
                                 Spacer(Modifier.height(6.dp))
@@ -499,11 +567,13 @@ fun EqualizerScreen(onBack: () -> Unit) {
             }
         }
         item {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp).clip(RoundedCornerShape(20.dp)).background(N.panel).padding(16.dp)) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp).noirPanel(RoundedCornerShape(24.dp)).padding(16.dp)) {
+                Eyebrow("Enhancements", color = N.muted)
+                Spacer(Modifier.height(8.dp))
                 FxSlider("Bass boost", fx.bass / 10, fx.available && fx.bassSupported) { AudioFx.setBass(it * 10) }
                 FxSlider("Virtualizer", fx.virt / 10, fx.available && fx.virtSupported) { AudioFx.setVirtualizer(it * 10) }
                 FxSlider("Loudness boost", fx.loud / 20, fx.available) { AudioFx.setLoudness(it * 20) }
-                Text(t("Effects are applied by the Android audio engine. Support differs between devices."), color = N.muted, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))
+                Text(t("Effects are applied by the Android audio engine. Support differs between devices."), color = N.muted, fontSize = 11.sp, lineHeight = 17.sp, modifier = Modifier.padding(top = 6.dp))
             }
         }
     }
@@ -512,8 +582,10 @@ fun EqualizerScreen(onBack: () -> Unit) {
 @Composable
 private fun FxSlider(label: String, percent: Int, enabled: Boolean, onChange: (Int) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(t(label), color = if (enabled) N.text else N.muted, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-        Text(Lang.num(percent) + "%", color = N.muted, fontSize = 12.sp)
+        Text(t(label), color = if (enabled) N.text else N.muted, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, modifier = Modifier.weight(1f))
+        Box(Modifier.clip(RoundedCornerShape(50)).background((if (enabled) N.accent else N.muted).copy(alpha = .14f)).padding(horizontal = 9.dp, vertical = 3.dp)) {
+            Text(Lang.num(percent) + "%", color = if (enabled) N.accent else N.muted, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        }
     }
     Slider(
         value = percent.toFloat(), onValueChange = { onChange(it.toInt()) }, valueRange = 0f..100f, enabled = enabled,
@@ -527,7 +599,7 @@ private fun BandSlider(level: Int, min: Int, max: Int, enabled: Boolean, onChang
     val span = (max - min).coerceAtLeast(1)
     val frac = ((level - min).toFloat() / span).coerceIn(0f, 1f)
     val fill by animateColorAsState(if (enabled) N.accent else N.muted, label = "bandfill")
-    val trackColor = N.panel2
+    val trackColor = Color.White.copy(alpha = .09f)
     fun toLevel(y: Float, h: Float): Int = (min + (1f - (y / h).coerceIn(0f, 1f)) * span).toInt()
     Canvas(
         Modifier.width(40.dp).height(190.dp)
@@ -546,8 +618,9 @@ private fun BandSlider(level: Int, min: Int, max: Int, enabled: Boolean, onChang
         val zeroY = pad + usable * (1f - (0f - min).toFloat() / span).coerceIn(0f, 1f)
         drawRoundRect(trackColor, Offset(x, pad), Size(w, usable), CornerRadius(w / 2))
         drawRoundRect(fill, Offset(x, minOf(thumbY, zeroY)), Size(w, kotlin.math.abs(thumbY - zeroY)), CornerRadius(w / 2))
-        drawRect(Color.White.copy(alpha = .25f), Offset(x - 5.dp.toPx(), zeroY - 0.5f), Size(w + 10.dp.toPx(), 1.dp.toPx()))
-        drawCircle(Color.White, 9.dp.toPx(), Offset(size.width / 2, thumbY))
+        drawRect(Color.White.copy(alpha = .22f), Offset(x - 5.dp.toPx(), zeroY - 0.5f), Size(w + 10.dp.toPx(), 1.dp.toPx()))
+        drawCircle(fill.copy(alpha = .26f), 14.dp.toPx(), Offset(size.width / 2, thumbY))
+        drawCircle(Color.White, 8.5.dp.toPx(), Offset(size.width / 2, thumbY))
     }
 }
 
