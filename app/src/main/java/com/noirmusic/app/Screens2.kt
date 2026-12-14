@@ -314,13 +314,13 @@ private fun RowIcon(icon: ImageVector) {
 
 @Composable
 private fun SettingRow(title: String, subtitle: String? = null, icon: ImageVector? = null, onClick: (() -> Unit)? = null, enabled: Boolean = true, trailing: @Composable () -> Unit = {}) {
+    val dim = Modifier.graphicsLayer { alpha = if (enabled) 1f else .45f }
     Row(
-        Modifier.fillMaxWidth().then(if (onClick != null && enabled) Modifier.clickable(onClick = onClick) else Modifier)
-            .graphicsLayer { alpha = if (enabled) 1f else .42f }.padding(horizontal = 16.dp, vertical = 11.dp),
+        Modifier.fillMaxWidth().then(if (onClick != null && enabled) Modifier.clickable(onClick = onClick) else Modifier).padding(horizontal = 16.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        if (icon != null) { RowIcon(icon); Spacer(Modifier.width(12.dp)) }
-        Column(Modifier.weight(1f)) {
+        if (icon != null) { Box(dim) { RowIcon(icon) }; Spacer(Modifier.width(12.dp)) }
+        Column(Modifier.weight(1f).then(dim)) {
             Text(t(title), color = N.text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
             if (subtitle != null) Text(t(subtitle), color = N.muted, fontSize = 12.sp, lineHeight = 16.sp, modifier = Modifier.padding(top = 1.dp))
         }

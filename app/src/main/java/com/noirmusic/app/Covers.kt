@@ -41,9 +41,15 @@ object CoverStore {
 
     fun file(ctx: Context, folder: String, name: String): File = File(File(ctx.filesDir, folder).apply { mkdirs() }, name)
 
-    /** Decodes the picked image, centre-crops it to a square, scales it down and saves it as JPEG. */
+    /** Decodes the picked image (down-sampled first so large photos never run out of memory), centre-crops it to a square and saves it as JPEG. */
     fun saveSquare(ctx: Context, uri: Uri, folder: String, name: String, size: Int = 640): Boolean = runCatching {
-        val src = ctx.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) } ?: return false
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        ctx.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return false
+        var sample = 1
+        while (minOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= size * 2) sample *= 2
+        val opts = BitmapFactory.Options().apply { inSampleSize = sample }
+        val src = ctx.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, opts) } ?: return false
         val side = minOf(src.width, src.height).coerceAtLeast(1)
         val crop = Bitmap.createBitmap(src, (src.width - side) / 2, (src.height - side) / 2, side, side)
         val out = Bitmap.createScaledBitmap(crop, size, size, true)
@@ -51,15 +57,38 @@ object CoverStore {
         true
     }.getOrDefault(false)
 
+    /** Decodes a saved cover, down-sampled to roughly [px] pixels for the requested slot. */
+    fun decode(ctx: Context, folder: String, name: String, px: Int): Bitmap? = runCatching {
+        val f = file(ctx, folder, name)
+        if (!f.exists() || f.length() == 0L) return null
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(f.absolutePath, bounds)
+        if (bounds.outWidth <= 0) return null
+        var sample = 1
+        while (bounds.outWidth / (sample * 2) >= px && bounds.outHeight / (sample * 2) >= px) sample *= 2
+        BitmapFactory.decodeFile(f.absolutePath, BitmapFactory.Options().apply { inSampleSize = sample })
+    }.getOrNull()
+
     fun delete(ctx: Context, folder: String, name: String) { runCatching { file(ctx, folder, name).delete() } }
 }
 
 /** Shows a cover photo saved on disk with a soft cross-fade and rim light. */
 @Composable
-fun CoverImage(path: String, modifier: Modifier = Modifier, corner: Dp = 16.dp) {
-    var bmp by remember(path) { mutableStateOf<Bitmap?>(null) }
-    LaunchedEffect(path) {
-        bmp = withContext(Dispatchers.IO) { runCatching { BitmapFactory.decodeFile(path) }.getOrNull() }
+fun CoverImage(path: String, modifier: Modifier = Modifier, corner: Dp = 16.dp, px: Int = 320) {
+    var bmp by remember(path, px) { mutableStateOf<Bitmap?>(null) }
+    LaunchedEffect(path, px) {
+        bmp = withContext(Dispatchers.IO) {
+            runCatching {
+                val f = File(path)
+                if (!f.exists()) return@runCatching null
+                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                BitmapFactory.decodeFile(path, bounds)
+                if (bounds.outWidth <= 0) return@runCatching null
+                var sample = 1
+                while (bounds.outWidth / (sample * 2) >= px && bounds.outHeight / (sample * 2) >= px) sample *= 2
+                BitmapFactory.decodeFile(path, BitmapFactory.Options().apply { inSampleSize = sample })
+            }.getOrNull()
+        }
     }
     val shape = remember(corner) { RoundedCornerShape(corner) }
     val image = remember(bmp) { bmp?.asImageBitmap() }
@@ -78,7 +107,7 @@ fun PlaylistCover(name: String, first: MusicTrack?, modifier: Modifier = Modifie
     val vm = LocalVm.current
     val path = vm.playlistCoverPath(name)
     when {
-        path != null -> CoverImage(path, modifier, corner)
+        path != null -> CoverImage(path, modifier, corner, px = px)
         first != null -> Artwork(first, modifier, px = px, corner = corner)
         else -> {
             val shape = remember(corner) { RoundedCornerShape(corner) }

@@ -20,7 +20,7 @@ import java.io.FileOutputStream
 class ArtProvider : ContentProvider() {
     companion object {
         const val AUTHORITY = "com.noirmusic.app.art"
-        fun uriFor(t: MusicTrack): Uri = Uri.parse("content://$AUTHORITY/track/${t.id}?a=${t.albumId}")
+        fun uriFor(t: MusicTrack, v: Long = 0L): Uri = Uri.parse("content://$AUTHORITY/track/${t.id}?a=${t.albumId}&v=$v")
     }
 
     override fun onCreate() = true

@@ -100,6 +100,10 @@ class PlaybackService : MediaSessionService() {
         super.onCreate()
         store = Store(this)
         Lang.init(this)
+        // Remove the stock channel created by older versions so only our localised channel remains.
+        runCatching {
+            (getSystemService(android.content.Context.NOTIFICATION_SERVICE) as android.app.NotificationManager).deleteNotificationChannel("default_channel_id")
+        }
         val exo = ExoPlayer.Builder(this)
             .setAudioAttributes(
                 AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(), true

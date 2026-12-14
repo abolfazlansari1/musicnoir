@@ -63,16 +63,23 @@ object ArtCache {
     /** A cover chosen by the user always replaces the embedded artwork of that song. */
     fun overrideFile(ctx: Context, id: Long): File = File(File(ctx.filesDir, CoverStore.TRACK_DIR), "$id.jpg")
 
-    private fun decodeOverride(ctx: Context, id: Long): Bitmap? {
+    private fun decodeOverride(ctx: Context, id: Long, px: Int): Bitmap? {
         val f = overrideFile(ctx, id)
         if (!f.exists() || f.length() == 0L) return null
-        return runCatching { BitmapFactory.decodeFile(f.absolutePath) }.getOrNull()
+        return runCatching {
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeFile(f.absolutePath, bounds)
+            if (bounds.outWidth <= 0) return@runCatching null
+            var sample = 1
+            while (bounds.outWidth / (sample * 2) >= px && bounds.outHeight / (sample * 2) >= px) sample *= 2
+            BitmapFactory.decodeFile(f.absolutePath, BitmapFactory.Options().apply { inSampleSize = sample })
+        }.getOrNull()
     }
 
     suspend fun load(ctx: Context, id: Long, uri: Uri, artUri: Uri?, px: Int): Bitmap? = withContext(decoder) {
         val k = key(id, px)
         cache.get(k)?.let { return@withContext it }
-        decodeOverride(ctx, id)?.let { cache.put(k, it); return@withContext it }
+        decodeOverride(ctx, id, px)?.let { cache.put(k, it); return@withContext it }
         if (k in misses) return@withContext null
         val bmp = decodeSync(ctx, uri, artUri, px)
         if (bmp != null) cache.put(k, bmp) else misses.add(k)

@@ -181,7 +181,7 @@ fun HomeScreen(state: LazyListState) {
                     items(vm.playlists.keys.toList(), key = { "pl$it" }) { name ->
                         val list = vm.playlistTracks(name)
                         Column(Modifier.width(136.dp).bounceClick { ui.navigate(Route.Playlist(name)) }) {
-                            PlaylistCover(name, list.firstOrNull(), Modifier.size(136.dp), px = 320, corner = 22.dp)
+                            PlaylistCover(name, list.firstOrNull(), Modifier.size(136.dp), px = 420, corner = 22.dp)
                             Spacer(Modifier.height(9.dp))
                             Text(name, color = N.text, fontWeight = FontWeight.SemiBold, fontSize = 13.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(songCount(list.size), color = N.muted, fontSize = 11.5.sp, maxLines = 1, modifier = Modifier.padding(top = 1.dp))
@@ -631,7 +631,11 @@ private fun PlaylistScreen(name: String) {
         },
         trailing = { t -> { IconButton(onClick = { vm.removeFromPlaylist(name, t.id) }) { Icon(Icons.Rounded.Close, tr("Remove from playlist"), tint = N.muted) } } }
     )
-    if (rename) TextInputDialog("Rename playlist", name, "Save", "Playlist name", { vm.renamePlaylist(name, it) }, { rename = false })
+    if (rename) TextInputDialog("Rename playlist", name, "Save", "Playlist name", { newName ->
+        val ok = vm.renamePlaylist(name, newName)
+        if (ok) ui.back()
+        ok
+    }, { rename = false })
     if (delete) AlertDialog(
         onDismissRequest = { delete = false }, containerColor = N.panel2, shape = RoundedCornerShape(28.dp),
         title = { Text(t("Delete playlist?"), color = N.text, fontWeight = FontWeight.ExtraBold) },
@@ -676,7 +680,7 @@ fun CollectionScreen(
                             Box(Modifier.size(226.dp).background(Brush.radialGradient(listOf(tint.copy(alpha = .6f), Color.Transparent)), CircleShape))
                             val coverMod = Modifier.size(196.dp).shadow(26.dp, RoundedCornerShape(coverCorner), clip = false, ambientColor = tint, spotColor = tint)
                             Box(if (onCoverClick != null) coverMod.bounceClick(onClick = onCoverClick) else coverMod) {
-                                if (coverPath != null) CoverImage(coverPath, Modifier.fillMaxSize(), corner = coverCorner)
+                                if (coverPath != null) CoverImage(coverPath, Modifier.fillMaxSize(), corner = coverCorner, px = 520)
                                 else Artwork(cover, Modifier.fillMaxSize(), px = 520, corner = coverCorner)
                                 if (onCoverClick != null) {
                                     Box(

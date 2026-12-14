@@ -123,6 +123,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     private var restored = false
     private var pendingUri: Uri? = null
     private var foreground = true
+    private var coverRev = 0L
 
     // ---------- lyrics / delete ----------
     var lyrics by mutableStateOf<LyricsState>(LyricsState.Idle); private set
@@ -465,9 +466,10 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun toItem(t: MusicTrack): MediaItem {
+        val artVersion = if (t.id in coverOverrides) coverRev + 1 else 0L
         val meta = MediaMetadata.Builder().setTitle(t.title).setArtist(t.artist).setAlbumTitle(t.album)
             .setIsPlayable(true).setIsBrowsable(false)
-            .setArtworkUri(ArtProvider.uriFor(t)).build()
+            .setArtworkUri(ArtProvider.uriFor(t, artVersion)).build()
         return MediaItem.Builder().setUri(t.uri).setMediaId(t.id.toString()).setMediaMetadata(meta).build()
     }
 
@@ -684,6 +686,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
             if (!ok) { showToast(tr("Could not load that image")); return@launch }
             coverOverrides = coverOverrides + (t.id to "${t.id}.jpg")
             store.trackCovers = coverOverrides
+            coverRev++
             ArtCache.invalidate(ctx, t.id)
             artFor = -1L
             known[t.id]?.let { refreshTrackMeta(it) }
@@ -696,6 +699,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         if (t.id !in coverOverrides) return
         coverOverrides = coverOverrides - t.id
         store.trackCovers = coverOverrides
+        coverRev++
         CoverStore.delete(ctx, CoverStore.TRACK_DIR, "${t.id}.jpg")
         ArtCache.invalidate(ctx, t.id)
         artFor = -1L
@@ -720,6 +724,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
                 if (wasPlaying) { c.prepare(); c.play() }
             }
         }
+        if (current?.id == t.id) current = t
         syncQueue(); syncState()
     }
 
@@ -770,6 +775,10 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
             for (i in c.mediaItemCount - 1 downTo 0) if (c.getMediaItemAt(i).mediaId == t.id.toString()) c.removeMediaItem(i)
         }
         if (t.id in favorites) { favorites = favorites - t.id; store.favorites = favorites }
+        if (t.id in titleOverrides) { titleOverrides = titleOverrides - t.id; store.trackTitles = titleOverrides }
+        if (t.id in coverOverrides) { coverOverrides = coverOverrides - t.id; store.trackCovers = coverOverrides; coverRev++ }
+        CoverStore.delete(ctx, CoverStore.TRACK_DIR, "${t.id}.jpg")
+        ArtCache.invalidate(ctx, t.id)
         savePlaylists(playlists.mapValues { (_, ids) -> ids.filter { it != t.id } })
         loadLibrary(silent = true)
     }
