@@ -14,7 +14,22 @@ android {
         targetSdk = 35
         // CI run number keeps versionCode increasing so every build installs as an update.
         versionCode = (System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 0) + 100
-        versionName = "3.14.0"
+        versionName = "3.15.0"
+    }
+
+    // Fixed release key: CI injects it through secrets (NOIR_KEYSTORE_B64 -> NOIR_KEYSTORE_FILE).
+    // Every build signed with this key installs in place over the previous one.
+    val releaseKeystore = System.getenv("NOIR_KEYSTORE_FILE")?.let { file(it) }?.takeIf { it.exists() }
+        ?: file("noir-release.jks").takeIf { it.exists() }
+    if (releaseKeystore != null) {
+        signingConfigs {
+            create("noir") {
+                storeFile = releaseKeystore
+                storePassword = System.getenv("NOIR_KEY_PASSWORD") ?: "noirmusic"
+                keyAlias = "noir"
+                keyPassword = System.getenv("NOIR_KEY_PASSWORD") ?: "noirmusic"
+            }
+        }
     }
 
     buildTypes {
@@ -22,6 +37,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            if (releaseKeystore != null) signingConfig = signingConfigs.getByName("noir")
         }
     }
 

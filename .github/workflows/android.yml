@@ -23,19 +23,31 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.9
+      - name: Prepare signing key
+        env:
+          KS_B64: ${{ secrets.NOIR_KEYSTORE_B64 }}
+        run: |
+          if [ -z "$KS_B64" ]; then
+            echo "::error::NOIR_KEYSTORE_B64 secret is not configured; refusing to publish an unsigned release."
+            exit 1
+          fi
+          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/noir.jks"
+          echo "NOIR_KEYSTORE_FILE=$RUNNER_TEMP/noir.jks" >> "$GITHUB_ENV"
       - name: Build APK
+        env:
+          NOIR_KEY_PASSWORD: ${{ secrets.NOIR_KEY_PASSWORD }}
         run: gradle --no-daemon assembleRelease
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: Noir-Music
-          path: app/build/outputs/apk/release/app-release-unsigned.apk
+          path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
-      - name: Publish unsigned build
+      - name: Publish signed release
         if: github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp app/build/outputs/apk/release/app-release-unsigned.apk Noir-Music-unsigned.apk
-          gh release delete unsigned --yes --cleanup-tag || true
-          gh release create unsigned Noir-Music-unsigned.apk --prerelease --title "Unsigned build (internal)" --notes "Unsigned APK from commit ${GITHUB_SHA}. Not installable. The signed build is published under the latest release." --target "${GITHUB_SHA}"
+          cp app/build/outputs/apk/release/app-release.apk Noir-Music.apk
+          gh release delete latest --yes --cleanup-tag || true
+          gh release create latest Noir-Music.apk --title "Noir Music (latest build)" --notes "APK built from commit ${GITHUB_SHA}. Signed with the fixed release key, so it installs over earlier builds signed with the same key." --target "${GITHUB_SHA}"
