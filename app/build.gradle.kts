@@ -14,7 +14,7 @@ android {
         targetSdk = 35
         // CI run number keeps versionCode increasing so every build installs as an update.
         versionCode = (System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 0) + 100
-        versionName = "3.16.0"
+        versionName = "3.17.0"
     }
 
     // Fixed release key: CI injects it through secrets (NOIR_KEYSTORE_B64 -> NOIR_KEYSTORE_FILE).

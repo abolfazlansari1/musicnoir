@@ -2,12 +2,38 @@ package com.noirmusic.app
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.material.icons.rounded.AudioFile
+import androidx.compose.material.icons.rounded.CloudUpload
+import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.DeleteSweep
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.FolderOff
 import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.MusicOff
+import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.RocketLaunch
+import androidx.compose.material.icons.rounded.ScreenLockPortrait
+import androidx.compose.material.icons.rounded.SettingsBackupRestore
+import androidx.compose.material.icons.rounded.Subtitles
+import androidx.compose.material.icons.rounded.Vibration
+import androidx.compose.material.icons.rounded.VolumeOff
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -176,22 +202,44 @@ fun SearchScreen(state: LazyListState) {
 
 @Composable
 private fun SettingsCard(title: String, content: @Composable ColumnScope.() -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).clip(RoundedCornerShape(24.dp)).background(N.panel).hairline(RoundedCornerShape(24.dp)).padding(vertical = 8.dp)) {
-        Text(t(title).uppercase(), color = N.accent, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = ls(2f), modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = 18.dp).clip(RoundedCornerShape(26.dp))
+            .background(Brush.verticalGradient(listOf(N.panel2.copy(alpha = .50f), N.panel)))
+            .hairline(RoundedCornerShape(26.dp)).padding(vertical = 6.dp)
+    ) {
+        Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 13.dp, bottom = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.width(3.dp).height(13.dp).clip(CircleShape).background(N.accent))
+            Spacer(Modifier.width(8.dp))
+            Text(t(title).uppercase(), color = N.accent, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = ls(1.8f))
+        }
         content()
     }
 }
 
 @Composable
-private fun SettingRow(title: String, subtitle: String? = null, onClick: (() -> Unit)? = null, trailing: @Composable () -> Unit = {}) {
+private fun SettingDivider() {
+    Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(1.dp).background(Color.White.copy(alpha = .05f)))
+}
+
+@Composable
+private fun RowIcon(icon: ImageVector) {
+    Box(Modifier.size(36.dp).clip(RoundedCornerShape(12.dp)).background(N.accent.copy(alpha = .13f)), contentAlignment = Alignment.Center) {
+        Icon(icon, null, tint = N.accent, modifier = Modifier.size(19.dp))
+    }
+}
+
+@Composable
+private fun SettingRow(title: String, subtitle: String? = null, icon: ImageVector? = null, onClick: (() -> Unit)? = null, trailing: @Composable () -> Unit = {}) {
     Row(
-        Modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier).padding(horizontal = 16.dp, vertical = 10.dp),
+        Modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier).padding(horizontal = 16.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
+        if (icon != null) { RowIcon(icon); Spacer(Modifier.width(12.dp)) }
         Column(Modifier.weight(1f)) {
-            Text(t(title), color = N.text, fontSize = 15.sp, fontWeight = FontWeight.Medium)
-            if (subtitle != null) Text(t(subtitle), color = N.muted, fontSize = 12.sp)
+            Text(t(title), color = N.text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            if (subtitle != null) Text(t(subtitle), color = N.muted, fontSize = 12.sp, lineHeight = 16.sp, modifier = Modifier.padding(top = 1.dp))
         }
+        Spacer(Modifier.width(10.dp))
         trailing()
     }
 }
@@ -204,6 +252,95 @@ private fun NoirSwitch(checked: Boolean, onChange: (Boolean) -> Unit) {
     )
 }
 
+/** A setting row that opens an inline drop-down panel with a springy chevron and a smooth expand/collapse. */
+@Composable
+private fun ExpandableSetting(
+    icon: ImageVector, title: String, value: String, expanded: Boolean, onToggle: () -> Unit,
+    preview: (@Composable () -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    val rot by animateFloatAsState(if (expanded) 180f else 0f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMediumLow), label = "chevron")
+    Column(Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth().clickable(onClick = onToggle).padding(horizontal = 16.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
+            RowIcon(icon)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(t(title), color = N.text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                Text(value, color = N.muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 1.dp))
+            }
+            if (preview != null) { preview(); Spacer(Modifier.width(10.dp)) }
+            Box(Modifier.size(26.dp).clip(CircleShape).background(if (expanded) N.accent.copy(alpha = .18f) else N.panel2), contentAlignment = Alignment.Center) {
+                Icon(Icons.Rounded.ExpandMore, null, tint = if (expanded) N.accent else N.muted, modifier = Modifier.size(20.dp).graphicsLayer { rotationZ = rot })
+            }
+        }
+        AnimatedVisibility(
+            visible = expanded,
+            enter = expandVertically(tween(260, easing = FastOutSlowInEasing)) + fadeIn(tween(220)),
+            exit = shrinkVertically(tween(210, easing = FastOutSlowInEasing)) + fadeOut(tween(120))
+        ) {
+            Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 14.dp), content = content)
+        }
+    }
+}
+
+/** Pill-shaped segmented selector with a sliding accent highlight. Labels must already be localized. */
+@Composable
+private fun SegmentedPicker(options: List<String>, selected: Int, modifier: Modifier = Modifier, onSelect: (Int) -> Unit) {
+    Row(
+        modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).clip(RoundedCornerShape(16.dp)).background(N.panel2.copy(alpha = .65f)).padding(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        options.forEachIndexed { i, label ->
+            val sel = i == selected
+            val bg by animateColorAsState(if (sel) N.accent else Color.Transparent, label = "segBg")
+            val fg by animateColorAsState(if (sel) N.onAccent else N.muted, label = "segFg")
+            Box(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(bg).clickable { onSelect(i) }.padding(vertical = 9.dp), contentAlignment = Alignment.Center) {
+                Text(label, color = fg, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            }
+        }
+    }
+}
+
+@Composable
+private fun LanguagePicker(selected: String, onPick: (String) -> Unit) {
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(N.panel2.copy(alpha = .55f)).padding(6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        listOf(Lang.FA to "فارسی", Lang.EN to "English").forEach { (code, label) ->
+            val sel = selected == code
+            val border by animateColorAsState(if (sel) N.accent else Color.Transparent, label = "langBorder")
+            val bg by animateColorAsState(if (sel) N.accent.copy(alpha = .16f) else Color.Transparent, label = "langBg")
+            Row(
+                Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(bg).border(1.5.dp, border, RoundedCornerShape(14.dp)).clickable { onPick(code) }.padding(horizontal = 12.dp, vertical = 11.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center
+            ) {
+                Text(label, color = if (sel) N.text else N.muted, fontSize = 15.sp, fontWeight = if (sel) FontWeight.Bold else FontWeight.Medium)
+                if (sel) { Spacer(Modifier.width(8.dp)); Icon(Icons.Rounded.Check, null, tint = N.accent, modifier = Modifier.size(18.dp)) }
+            }
+        }
+    }
+}
+
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun AccentPicker(selected: Int, swatches: List<Pair<String, Color>>, onPick: (Int) -> Unit) {
+    androidx.compose.foundation.layout.FlowRow(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(N.panel2.copy(alpha = .55f)).padding(horizontal = 16.dp, vertical = 15.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(15.dp)
+    ) {
+        swatches.forEachIndexed { i, (name, color) ->
+            val sel = selected == i
+            val scale by animateFloatAsState(if (sel) 1.1f else 1f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMedium), label = "swScale")
+            Box(
+                Modifier.size(44.dp).scale(scale).clip(CircleShape).background(color)
+                    .border(if (sel) 2.5.dp else 1.dp, if (sel) Color.White else Color.White.copy(alpha = .14f), CircleShape)
+                    .clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) { onPick(i) },
+                contentAlignment = Alignment.Center
+            ) {
+                if (sel) Icon(Icons.Rounded.Check, t(name), tint = Color.Black.copy(alpha = .78f), modifier = Modifier.size(22.dp))
+            }
+        }
+    }
+}
+
 @Composable
 fun SettingsScreen(state: LazyListState) {
     val vm = LocalVm.current
@@ -212,51 +349,51 @@ fun SettingsScreen(state: LazyListState) {
     val remaining by SleepTimer.remainingSec.collectAsState()
     val endOfTrack by SleepTimer.endOfTrack.collectAsState()
     var cleared by remember { mutableStateOf<String?>(null) }
+    var openPanel by rememberSaveable { mutableStateOf("") }
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri -> if (uri != null) vm.exportBackup(uri) }
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) vm.importBackup(uri) }
     val version = remember { runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull() ?: "" }
-    LazyColumn(flingBehavior = rememberSmoothFling(), state = state, contentPadding = PaddingValues(bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    val swatches = remember(ctx) {
+        AccentChoices.toMutableList().also {
+            if (android.os.Build.VERSION.SDK_INT >= 31) it.add("Material You" to androidx.compose.material3.dynamicDarkColorScheme(ctx).primary)
+        }
+    }
+    val accentIndex = vm.accent.coerceIn(0, swatches.lastIndex)
+    LazyColumn(flingBehavior = rememberSmoothFling(), state = state, contentPadding = PaddingValues(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { ScreenTitle("Settings") }
         item {
-            SettingsCard("Language") {
-                Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    NoirChip("فارسی", Lang.current == Lang.FA, { vm.chooseLanguage(Lang.FA) })
-                    NoirChip("English", Lang.current == Lang.EN, { vm.chooseLanguage(Lang.EN) })
-                }
-            }
-        }
-        item {
             SettingsCard("Appearance") {
-                Text(t("Accent color"), color = N.text, fontSize = 15.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
-                @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
-                androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    val swatches = AccentChoices.toMutableList().also {
-                        if (android.os.Build.VERSION.SDK_INT >= 31) it.add("Material You" to androidx.compose.material3.dynamicDarkColorScheme(ctx).primary)
-                    }
-                    swatches.forEachIndexed { i, (name, color) ->
-                        val sel = vm.accent == i
-                        val scale by animateFloatAsState(if (sel) 1.12f else 1f, spring(Spring.DampingRatioMediumBouncy), label = "sw")
-                        Column(Modifier.clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) { vm.chooseAccent(i) }, horizontalAlignment = Alignment.CenterHorizontally) {
-                            Box(
-                                Modifier.size(46.dp).scale(scale).clip(CircleShape).background(color)
-                                    .then(if (sel) Modifier.border(3.dp, Color.White, CircleShape) else Modifier.border(1.dp, Color.White.copy(alpha = .12f), CircleShape)),
-                                contentAlignment = Alignment.Center
-                            ) { if (sel) Icon(Icons.Rounded.Check, t(name), tint = Color.Black.copy(alpha = .75f), modifier = Modifier.size(22.dp)) }
-                            Text(t(name), color = if (sel) N.text else N.muted, fontSize = 11.sp, maxLines = 1, modifier = Modifier.padding(top = 6.dp))
-                        }
-                    }
+                ExpandableSetting(
+                    icon = Icons.Rounded.Palette, title = "Accent color",
+                    value = t(swatches[accentIndex].first),
+                    expanded = openPanel == "accent",
+                    onToggle = { openPanel = if (openPanel == "accent") "" else "accent" },
+                    preview = { Box(Modifier.size(22.dp).clip(CircleShape).background(swatches[accentIndex].second).border(1.dp, Color.White.copy(alpha = .25f), CircleShape)) }
+                ) {
+                    AccentPicker(vm.accent, swatches) { vm.chooseAccent(it) }
                 }
-                SettingRow("Pure black background", "Saves battery on OLED screens") { NoirSwitch(vm.amoled) { vm.chooseAmoled(it) } }
+                SettingDivider()
+                ExpandableSetting(
+                    icon = Icons.Rounded.Language, title = "Language",
+                    value = if (Lang.current == Lang.FA) "فارسی" else "English",
+                    expanded = openPanel == "language",
+                    onToggle = { openPanel = if (openPanel == "language") "" else "language" }
+                ) {
+                    LanguagePicker(Lang.current) { code -> openPanel = ""; vm.chooseLanguage(code) }
+                }
+                SettingDivider()
+                SettingRow("Pure black background", "Saves battery on OLED screens", icon = Icons.Rounded.DarkMode) { NoirSwitch(vm.amoled) { vm.chooseAmoled(it) } }
             }
         }
         item {
             SettingsCard("Behavior") {
-                SettingRow("Open the app on") {}
-                Row(Modifier.padding(horizontal = 16.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("Home", "Library").forEachIndexed { i, label -> NoirChip(label, vm.startTab == i, { vm.chooseStartTab(i) }) }
-                }
-                SettingRow("Keep screen on in player", "Stops the display from turning off while Now Playing is open") { NoirSwitch(vm.keepScreenOn) { vm.chooseKeepScreenOn(it) } }
-                SettingRow("Haptic feedback", "Short vibration on long-press and play/pause") { NoirSwitch(vm.haptics) { vm.chooseHaptics(it) } }
+                SettingRow("Open the app on", icon = Icons.Rounded.RocketLaunch)
+                SegmentedPicker(listOf(t("Home"), t("Library")), vm.startTab) { vm.chooseStartTab(it) }
+                Spacer(Modifier.height(8.dp))
+                SettingDivider()
+                SettingRow("Keep screen on in player", "Stops the display from turning off while Now Playing is open", icon = Icons.Rounded.ScreenLockPortrait) { NoirSwitch(vm.keepScreenOn) { vm.chooseKeepScreenOn(it) } }
+                SettingDivider()
+                SettingRow("Haptic feedback", "Short vibration on long-press and play/pause", icon = Icons.Rounded.Vibration) { NoirSwitch(vm.haptics) { vm.chooseHaptics(it) } }
             }
         }
         item {
@@ -264,44 +401,52 @@ fun SettingsScreen(state: LazyListState) {
                 SettingRow(
                     "Sleep timer",
                     when { endOfTrack -> "Stops after this song"; remaining > 0 -> tf("Stops in %s", formatTime(remaining * 1000L)); else -> "Off" },
-                    onClick = ui.showSleep
-                ) { Icon(Icons.Rounded.Timer, null, tint = N.accent) }
-                SettingRow("Speed and pitch", tf("Speed %s×  •  Pitch %s×", Lang.dec(vm.speed, 2), Lang.dec(vm.pitch, 2)), onClick = ui.showSpeed) { Icon(Icons.Rounded.Speed, null, tint = N.accent) }
-                SettingRow("Skip silence", "Jump over silent parts of tracks") { NoirSwitch(vm.skipSilence) { vm.chooseSkipSilence(it) } }
-                SettingRow("Equalizer", "Presets, bands, bass boost, virtualizer", onClick = { ui.navigate(Route.Equalizer) }) { Icon(Icons.Rounded.ChevronRight, null, tint = N.muted, modifier = Modifier.mirrorRtl()) }
+                    icon = Icons.Rounded.Timer, onClick = ui.showSleep
+                ) { Icon(Icons.Rounded.ChevronRight, null, tint = N.muted, modifier = Modifier.mirrorRtl()) }
+                SettingDivider()
+                SettingRow("Speed and pitch", tf("Speed %s×  •  Pitch %s×", Lang.dec(vm.speed, 2), Lang.dec(vm.pitch, 2)), icon = Icons.Rounded.Speed, onClick = ui.showSpeed) { Icon(Icons.Rounded.ChevronRight, null, tint = N.muted, modifier = Modifier.mirrorRtl()) }
+                SettingDivider()
+                SettingRow("Skip silence", "Jump over silent parts of tracks", icon = Icons.Rounded.VolumeOff) { NoirSwitch(vm.skipSilence) { vm.chooseSkipSilence(it) } }
+                SettingDivider()
+                SettingRow("Equalizer", "Presets, bands, bass boost, virtualizer", icon = Icons.Rounded.Equalizer, onClick = { ui.navigate(Route.Equalizer) }) { Icon(Icons.Rounded.ChevronRight, null, tint = N.muted, modifier = Modifier.mirrorRtl()) }
             }
         }
         item {
             SettingsCard("Library") {
-                SettingRow("Hide songs shorter than") {}
-                Row(Modifier.padding(horizontal = 16.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(0 to "Show all", 15 to tf("%s s", 15), 30 to tf("%s s", 30), 60 to tf("%s s", 60)).forEach { (sec, label) ->
-                        NoirChip(label, vm.minDurationSec == sec, { vm.setMinDuration(sec) })
-                    }
-                }
-                SettingRow("Include non-music audio", "Voice notes, recordings and similar files") { NoirSwitch(vm.includeNonMusic) { vm.chooseIncludeNonMusic(it) } }
-                SettingRow("Rescan library", tf("%s songs • %s albums • %s artists", vm.tracks.size, vm.albums.size, vm.artists.size), onClick = { vm.loadLibrary() })
+                SettingRow("Hide songs shorter than", icon = Icons.Rounded.MusicOff)
+                val durations = listOf(0, 15, 30, 60)
+                SegmentedPicker(listOf(t("Show all"), tf("%s s", 15), tf("%s s", 30), tf("%s s", 60)), durations.indexOf(vm.minDurationSec)) { vm.setMinDuration(durations[it]) }
+                Spacer(Modifier.height(8.dp))
+                SettingDivider()
+                SettingRow("Include non-music audio", "Voice notes, recordings and similar files", icon = Icons.Rounded.AudioFile) { NoirSwitch(vm.includeNonMusic) { vm.chooseIncludeNonMusic(it) } }
+                SettingDivider()
+                SettingRow("Rescan library", tf("%s songs • %s albums • %s artists", vm.tracks.size, vm.albums.size, vm.artists.size), icon = Icons.Rounded.Refresh, onClick = { vm.loadLibrary() })
                 vm.hiddenFolders.sorted().forEach { path ->
-                    SettingRow(tf("Hidden: %s", path.substringAfterLast('/').ifBlank { path }), path) {
-                        TextButton(onClick = { vm.unhideFolder(path) }) { Text("Show", color = N.accent, fontWeight = FontWeight.Bold) }
+                    SettingDivider()
+                    SettingRow(tf("Hidden: %s", path.substringAfterLast('/').ifBlank { path }), path, icon = Icons.Rounded.FolderOff) {
+                        TextButton(onClick = { vm.unhideFolder(path) }) { Text(t("Show"), color = N.accent, fontWeight = FontWeight.Bold) }
                     }
                 }
             }
         }
         item {
             SettingsCard("Data") {
-                SettingRow("Back up favorites and playlists", "Saves a file you can restore after reinstalling", onClick = { exportLauncher.launch("noir-music-backup.json") })
-                SettingRow("Restore from backup", "Merges favorites and playlists from a backup file", onClick = { importLauncher.launch(arrayOf("*/*")) })
+                SettingRow("Back up favorites and playlists", "Saves a file you can restore after reinstalling", icon = Icons.Rounded.CloudUpload, onClick = { exportLauncher.launch("noir-music-backup.json") })
+                SettingDivider()
+                SettingRow("Restore from backup", "Merges favorites and playlists from a backup file", icon = Icons.Rounded.SettingsBackupRestore, onClick = { importLauncher.launch(arrayOf("*/*")) })
                 vm.notice?.let { Text(it, color = N.accent, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) }
-                SettingRow("Clear play history", "Recently played and most played lists", onClick = { vm.clearHistory(); cleared = t("Play history cleared") })
-                SettingRow("Clear saved lyrics", "Downloaded lyrics are re-fetched when needed", onClick = { vm.clearLyricsCache(); cleared = t("Saved lyrics cleared") })
+                SettingDivider()
+                SettingRow("Clear play history", "Recently played and most played lists", icon = Icons.Rounded.History, onClick = { vm.clearHistory(); cleared = t("Play history cleared") })
+                SettingDivider()
+                SettingRow("Clear saved lyrics", "Downloaded lyrics are re-fetched when needed", icon = Icons.Rounded.DeleteSweep, onClick = { vm.clearLyricsCache(); cleared = t("Saved lyrics cleared") })
                 cleared?.let { Text(it, color = N.accent, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) }
             }
         }
         item {
             SettingsCard("About") {
-                SettingRow("About Noir Music", tf("Version %s", Lang.digits(version)), onClick = { ui.navigate(Route.About) }) { Icon(Icons.Rounded.ChevronRight, null, tint = N.muted, modifier = Modifier.mirrorRtl()) }
-                SettingRow("Lyrics", "Provided by LRCLIB (lrclib.net)") {}
+                SettingRow("About Noir Music", tf("Version %s", Lang.digits(version)), icon = Icons.Rounded.Info, onClick = { ui.navigate(Route.About) }) { Icon(Icons.Rounded.ChevronRight, null, tint = N.muted, modifier = Modifier.mirrorRtl()) }
+                SettingDivider()
+                SettingRow("Lyrics", "Provided by LRCLIB (lrclib.net)", icon = Icons.Rounded.Subtitles)
             }
         }
     }
