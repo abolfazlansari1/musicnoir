@@ -74,7 +74,11 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     fun showToast(message: String) { toast = message }
     fun clearToast() { toast = null }
     var selection by mutableStateOf<List<MusicTrack>>(emptyList()); private set
+    var selectionScope by mutableStateOf<List<MusicTrack>>(emptyList()); private set
     val selecting: Boolean get() = selection.isNotEmpty()
+    var pendingShortcut by mutableStateOf<String?>(null)
+    var controllerReady by mutableStateOf(false); private set
+    fun clearShortcut() { pendingShortcut = null }
     var skipSilence by mutableStateOf(store.skipSilence); private set
     var sortKey by mutableIntStateOf(store.sortKey); private set
     var sortAsc by mutableStateOf(store.sortAsc); private set
@@ -153,6 +157,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
             runCatching {
                 val c = future.get()
                 controller = c
+                controllerReady = true
                 c.addListener(listener)
                 if (c.mediaItemCount == 0) {
                     c.shuffleModeEnabled = store.shuffle
@@ -278,11 +283,15 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     fun clearSearchHistory() { searchHistory = emptyList(); store.searchHistory = emptyList() }
 
     // ---------- multi-select ----------
-    fun toggleSelect(t: MusicTrack) {
+    fun toggleSelect(t: MusicTrack, scope: List<MusicTrack>? = null) {
+        if (scope != null) selectionScope = scope
         selection = if (selection.any { it.id == t.id }) selection.filter { it.id != t.id } else selection + t
+        if (selection.isEmpty()) selectionScope = emptyList()
     }
-    fun clearSelection() { selection = emptyList() }
-    fun selectAll(list: List<MusicTrack>) { selection = list }
+    fun clearSelection() { selection = emptyList(); selectionScope = emptyList() }
+    fun selectAll(list: List<MusicTrack>) { selection = list; selectionScope = list }
+    fun selectAllScope() { if (selectionScope.isNotEmpty()) selection = selectionScope }
+    val allSelected: Boolean get() = selectionScope.isNotEmpty() && selection.size >= selectionScope.size
     fun playNextAll(list: List<MusicTrack>) {
         val c = controller ?: return
         if (c.mediaItemCount == 0) { play(list); return }

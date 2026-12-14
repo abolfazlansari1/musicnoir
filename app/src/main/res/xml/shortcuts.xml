@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="shuffle_all"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_shuffle"
+        android:shortcutShortLabel="@string/shortcut_shuffle_short"
+        android:shortcutLongLabel="@string/shortcut_shuffle_long">
+        <intent
+            android:action="com.noirmusic.app.action.SHUFFLE_ALL"
+            android:targetPackage="com.noirmusic.app"
+            android:targetClass="com.noirmusic.app.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="favorites"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_favorite"
+        android:shortcutShortLabel="@string/shortcut_favorites_short"
+        android:shortcutLongLabel="@string/shortcut_favorites_long">
+        <intent
+            android:action="com.noirmusic.app.action.OPEN_FAVORITES"
+            android:targetPackage="com.noirmusic.app"
+            android:targetClass="com.noirmusic.app.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="search"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_search"
+        android:shortcutShortLabel="@string/shortcut_search_short"
+        android:shortcutLongLabel="@string/shortcut_search_long">
+        <intent
+            android:action="com.noirmusic.app.action.OPEN_SEARCH"
+            android:targetPackage="com.noirmusic.app"
+            android:targetClass="com.noirmusic.app.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="equalizer"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_equalizer"
+        android:shortcutShortLabel="@string/shortcut_equalizer_short"
+        android:shortcutLongLabel="@string/shortcut_equalizer_long">
+        <intent
+            android:action="com.noirmusic.app.action.OPEN_EQUALIZER"
+            android:targetPackage="com.noirmusic.app"
+            android:targetClass="com.noirmusic.app.MainActivity" />
+    </shortcut>
+</shortcuts>

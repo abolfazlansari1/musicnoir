@@ -131,19 +131,30 @@ fun PillButton(
     }
 }
 
-/** Small glass statistic tile with an icon chip, a big number and a caption. */
+/** Compact inline shortcut for the Library rail: soft icon chip + label + count. */
 @Composable
-fun StatTile(title: String, value: String, icon: ImageVector, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(22.dp)
+fun ShortcutItem(title: String, value: String, icon: ImageVector, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val c = N
-    Column(modifier.noirPanel(shape).bounceClick(onClick = onClick).padding(horizontal = 12.dp, vertical = 12.dp)) {
-        Box(Modifier.size(34.dp).clip(RoundedCornerShape(11.dp)).background(c.accent.copy(alpha = .16f)), contentAlignment = Alignment.Center) {
-            Icon(icon, null, tint = c.accent, modifier = Modifier.size(18.dp))
+    Row(
+        modifier.clip(RoundedCornerShape(18.dp)).bounceClick(onClick = onClick).padding(horizontal = 6.dp, vertical = 5.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            Modifier.size(32.dp).clip(CircleShape).background(c.accent.copy(alpha = .15f)).border(1.dp, c.accent.copy(alpha = .20f), CircleShape),
+            contentAlignment = Alignment.Center
+        ) { Icon(icon, null, tint = c.accent, modifier = Modifier.size(17.dp)) }
+        Spacer(Modifier.width(8.dp))
+        Column(Modifier.weight(1f)) {
+            Text(t(title), color = c.muted, fontSize = 11.5.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(Lang.digits(value), color = c.text, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = ls(-.3f), maxLines = 1, modifier = Modifier.padding(top = 1.dp))
         }
-        Spacer(Modifier.height(12.dp))
-        Text(Lang.digits(value), color = c.text, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = ls(-.4f), maxLines = 1)
-        Text(t(title), color = c.muted, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 1.dp))
     }
+}
+
+/** Thin vertical hairline separating rail shortcuts. */
+@Composable
+fun RailDivider() {
+    Box(Modifier.width(1.dp).height(26.dp).background(Brush.verticalGradient(listOf(Color.Transparent, Color.White.copy(alpha = .10f), Color.Transparent))))
 }
 
 /** Compact horizontal shortcut: icon chip + label (+ optional count). Only the focal one is accent-filled. */

@@ -201,7 +201,7 @@ fun SearchScreen(state: LazyListState) {
                 if (songs.isNotEmpty()) {
                     item { SectionHeader(tf("Songs (%s)", songs.size)) }
                     itemsIndexed(songs, key = { _, t -> t.id }) { i, t ->
-                        TrackRow(t, t.id == currentId, vm.isPlaying, { keyboard?.hide(); vm.addSearch(query); vm.play(songs, i, false) }, modifier = Modifier.staggerIn(i))
+                        TrackRow(t, t.id == currentId, vm.isPlaying, { keyboard?.hide(); vm.addSearch(query); vm.play(songs, i, false) }, modifier = Modifier.staggerIn(i), scope = songs)
                     }
                 }
             }

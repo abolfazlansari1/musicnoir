@@ -133,12 +133,23 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handleIntent(i: android.content.Intent?) {
-        if (i?.action == android.content.Intent.ACTION_VIEW) i.data?.let { vm.playExternal(it) }
+        when (i?.action) {
+            android.content.Intent.ACTION_VIEW -> i.data?.let { vm.playExternal(it) }
+            ACTION_SHUFFLE_ALL -> { vm.pendingShortcut = "shuffle"; i.action = null }
+            ACTION_OPEN_FAVORITES -> { vm.pendingShortcut = "favorites"; i.action = null }
+            ACTION_OPEN_SEARCH -> { vm.pendingShortcut = "search"; i.action = null }
+            ACTION_OPEN_EQUALIZER -> { vm.pendingShortcut = "equalizer"; i.action = null }
+        }
     }
 
     override fun onStart() { super.onStart(); vm.setForeground(true) }
     override fun onStop() { vm.setForeground(false); super.onStop() }
 }
+
+private const val ACTION_SHUFFLE_ALL = "com.noirmusic.app.action.SHUFFLE_ALL"
+private const val ACTION_OPEN_FAVORITES = "com.noirmusic.app.action.OPEN_FAVORITES"
+private const val ACTION_OPEN_SEARCH = "com.noirmusic.app.action.OPEN_SEARCH"
+private const val ACTION_OPEN_EQUALIZER = "com.noirmusic.app.action.OPEN_EQUALIZER"
 
 private data class Nav(val route: Route?, val depth: Int)
 
@@ -194,6 +205,20 @@ private fun NoirRoot(vm: PlayerViewModel) {
             showSpeed = { showSpeed = true },
             requestPermission = { permissionLauncher.launch(audioPermission) }
         )
+    }
+
+    // ---- launcher shortcuts (long-press on the app icon) ----
+    LaunchedEffect(vm.pendingShortcut, vm.controllerReady, vm.loading, vm.tracks.size) {
+        when (vm.pendingShortcut) {
+            null -> {}
+            "search" -> { vm.clearShortcut(); expanded = false; stack.clear(); tab = 2 }
+            "favorites" -> { vm.clearShortcut(); expanded = false; stack.clear(); tab = 1; stack.add(Route.Favorites) }
+            "equalizer" -> { vm.clearShortcut(); expanded = false; stack.clear(); tab = 3; stack.add(Route.Equalizer) }
+            "shuffle" -> if (vm.controllerReady && !vm.loading && vm.tracks.isNotEmpty()) {
+                vm.clearShortcut(); expanded = false; vm.playShuffled(vm.sortedTracks)
+            }
+            else -> vm.clearShortcut()
+        }
     }
 
     BackHandler(enabled = expanded) { expanded = false }

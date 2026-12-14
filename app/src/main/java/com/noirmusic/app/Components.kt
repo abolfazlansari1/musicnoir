@@ -29,6 +29,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -42,6 +43,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -50,6 +52,7 @@ import androidx.compose.material.icons.rounded.AddToQueue
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.DoneAll
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.LibraryMusic
@@ -58,6 +61,7 @@ import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.PlaylistAdd
 import androidx.compose.material.icons.rounded.PlaylistPlay
+import androidx.compose.material.icons.rounded.SelectAll
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -167,7 +171,8 @@ fun TrackRow(
     modifier: Modifier = Modifier,
     index: Int? = null,
     selectable: Boolean = true,
-    trailing: (@Composable () -> Unit)? = null
+    trailing: (@Composable () -> Unit)? = null,
+    scope: List<MusicTrack>? = null
 ) {
     val vm = LocalVm.current
     val ui = LocalUi.current
@@ -185,8 +190,8 @@ fun TrackRow(
         modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp)
             .clip(shape).background(bg).border(1.dp, rim, shape)
             .combinedClickable(
-                onClick = { if (selectable && vm.selecting) vm.toggleSelect(track) else onClick() },
-                onLongClick = if (selectable) ({ haptic(); vm.toggleSelect(track) }) else null
+                onClick = { if (selectable && vm.selecting) vm.toggleSelect(track, scope) else onClick() },
+                onLongClick = if (selectable) ({ haptic(); vm.toggleSelect(track, scope) }) else null
             )
             .padding(start = 8.dp, end = 4.dp, top = 7.dp, bottom = 7.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -233,17 +238,56 @@ fun SelectionBar(modifier: Modifier = Modifier) {
     val ui = LocalUi.current
     val sel = vm.selection
     val shape = RoundedCornerShape(26.dp)
+    Column(modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp).noirPanel(shape, N.panel2).padding(horizontal = 10.dp, vertical = 8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = { vm.clearSelection() }, modifier = Modifier.size(38.dp)) {
+                Icon(Icons.Rounded.Close, t("Cancel selection"), tint = N.text, modifier = Modifier.size(22.dp))
+            }
+            Spacer(Modifier.width(4.dp))
+            Text(
+                tf("%s selected", sel.size), color = N.text, fontWeight = FontWeight.Bold, fontSize = 14.sp,
+                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f)
+            )
+            if (vm.selectionScope.size > 1) {
+                val pill = RoundedCornerShape(50)
+                Row(
+                    Modifier.clip(pill).background(N.accent.copy(alpha = .15f)).border(1.dp, N.accent.copy(alpha = .28f), pill)
+                        .bounceClick { if (vm.allSelected) vm.clearSelection() else vm.selectAllScope() }.padding(horizontal = 11.dp, vertical = 7.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(if (vm.allSelected) Icons.Rounded.DoneAll else Icons.Rounded.SelectAll, null, tint = N.accent, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(5.dp))
+                    Text(t(if (vm.allSelected) "Clear" else "Select all"), color = N.accent, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                }
+                Spacer(Modifier.width(8.dp))
+            }
+            Box(
+                Modifier.size(38.dp).clip(CircleShape).background(Brush.linearGradient(listOf(N.accentSoft, N.accent)))
+                    .bounceClick { vm.play(sel, 0, false); vm.clearSelection() },
+                contentAlignment = Alignment.Center
+            ) { Icon(Icons.Rounded.PlayArrow, t("Play"), tint = N.onAccent, modifier = Modifier.size(22.dp)) }
+        }
+        Spacer(Modifier.height(8.dp))
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            SelPill("Play next", Icons.Rounded.PlaylistPlay) { vm.playNextAll(sel); vm.clearSelection() }
+            SelPill("Add to queue", Icons.Rounded.AddToQueue) { vm.addAllToQueue(sel); vm.clearSelection() }
+            SelPill("Add to playlist", Icons.Rounded.PlaylistAdd) { ui.addToPlaylist(sel); vm.clearSelection() }
+            SelPill("Favorite", Icons.Rounded.Favorite) { vm.favoriteAll(sel); vm.clearSelection() }
+        }
+    }
+}
+
+@Composable
+private fun SelPill(label: String, icon: ImageVector, onClick: () -> Unit) {
+    val pill = RoundedCornerShape(50)
     Row(
-        modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp).noirPanel(shape, N.panel2).padding(horizontal = 6.dp, vertical = 4.dp),
+        Modifier.clip(pill).background(Color.White.copy(alpha = .07f)).border(1.dp, Color.White.copy(alpha = .10f), pill)
+            .bounceClick(onClick = onClick).padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        IconButton(onClick = { vm.clearSelection() }) { Icon(Icons.Rounded.Close, t("Cancel selection"), tint = N.text) }
-        Text(tf("%s selected", sel.size), color = N.text, fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.weight(1f))
-        IconButton(onClick = { vm.play(sel, 0, false); vm.clearSelection() }) { Icon(Icons.Rounded.PlayArrow, t("Play"), tint = N.accent) }
-        IconButton(onClick = { vm.playNextAll(sel); vm.clearSelection() }) { Icon(Icons.Rounded.PlaylistPlay, t("Play next"), tint = N.text) }
-        IconButton(onClick = { vm.addAllToQueue(sel); vm.clearSelection() }) { Icon(Icons.Rounded.AddToQueue, t("Add to queue"), tint = N.text) }
-        IconButton(onClick = { ui.addToPlaylist(sel); vm.clearSelection() }) { Icon(Icons.Rounded.PlaylistAdd, t("Add to playlist"), tint = N.text) }
-        IconButton(onClick = { vm.favoriteAll(sel); vm.clearSelection() }) { Icon(Icons.Rounded.Favorite, t("Favorite"), tint = N.text) }
+        Icon(icon, null, tint = N.accent, modifier = Modifier.size(16.dp))
+        Spacer(Modifier.width(6.dp))
+        Text(t(label), color = N.text, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
 }
 

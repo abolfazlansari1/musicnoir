@@ -1,4 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">نوار موزیک</string>
+    <string name="notification_channel_name">پخش نوار موزیک</string>
+    <string name="shortcut_shuffle_short">پخش تصادفی</string>
+    <string name="shortcut_shuffle_long">پخش تصادفی همه آهنگ‌ها</string>
+    <string name="shortcut_favorites_short">علاقه‌مندی‌ها</string>
+    <string name="shortcut_favorites_long">باز کردن علاقه‌مندی‌ها</string>
+    <string name="shortcut_search_short">جست‌وجو</string>
+    <string name="shortcut_search_long">جست‌وجو در کتابخانه</string>
+    <string name="shortcut_equalizer_short">اکولایزر</string>
+    <string name="shortcut_equalizer_long">باز کردن اکولایزر</string>
 </resources>

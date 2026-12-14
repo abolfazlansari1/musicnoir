@@ -196,7 +196,7 @@ val FaStrings: Map<String, String> = mapOf(
     "Heavy Metal" to "هوی متال", "Hip Hop" to "هیپ‌هاپ", "Jazz" to "جاز", "Pop" to "پاپ", "Rock" to "راک",
 
     // track rows, menus, dialogs
-    "More" to "بیشتر", "Back" to "بازگشت", "Cancel selection" to "لغو انتخاب", "%s selected" to "%s انتخاب‌شده",
+    "More" to "بیشتر", "Back" to "بازگشت", "Cancel selection" to "لغو انتخاب", "%s selected" to "%s انتخاب‌شده", "Select all" to "انتخاب همه",
     "Play next" to "پخش بعدی", "Add to queue" to "افزودن به صف", "Add to playlist" to "افزودن به پلی‌لیست",
     "Favorite" to "علاقه‌مندی", "Shuffle playback" to "پخش تصادفی",
     "Remove from favorites" to "حذف از علاقه‌مندی‌ها", "Add to favorites" to "افزودن به علاقه‌مندی‌ها",

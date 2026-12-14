@@ -198,7 +198,7 @@ fun HomeScreen(state: LazyListState) {
             item { SectionHeader("Most played", action = "See all") { ui.navigate(Route.MostPlayed) } }
             val top = vm.mostPlayed.take(5)
             itemsIndexed(top, key = { _, t -> "m${t.id}" }) { i, t ->
-                TrackRow(t, t.id == currentId, vm.isPlaying, { vm.play(top, i) }, index = i, modifier = Modifier.staggerIn(i))
+                TrackRow(t, t.id == currentId, vm.isPlaying, { vm.play(top, i) }, index = i, modifier = Modifier.staggerIn(i), scope = top)
             }
         }
     }
@@ -285,12 +285,17 @@ fun LibraryScreen(states: ListStates, sub: Int, onSub: (Int) -> Unit) {
     val labels = listOf(t("Songs"), t("Albums"), t("Artists"), t("Folders"))
     Column(Modifier.fillMaxSize()) {
         ScreenTitle("Library")
-        Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            StatTile("Favorites", vm.favoriteTracks.size.toString(), Icons.Rounded.Favorite, Modifier.weight(1f)) { ui.navigate(Route.Favorites) }
-            StatTile("Playlists", vm.playlists.size.toString(), Icons.Rounded.QueueMusic, Modifier.weight(1f)) { ui.navigate(Route.Playlists) }
-            StatTile("Recent", vm.recentTracks.size.toString(), Icons.Rounded.History, Modifier.weight(1f)) { ui.navigate(Route.Recent) }
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 18.dp).noirPanel(RoundedCornerShape(26.dp)).padding(horizontal = 5.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            ShortcutItem("Favorites", vm.favoriteTracks.size.toString(), Icons.Rounded.Favorite, Modifier.weight(1f)) { ui.navigate(Route.Favorites) }
+            RailDivider()
+            ShortcutItem("Playlists", vm.playlists.size.toString(), Icons.Rounded.QueueMusic, Modifier.weight(1f)) { ui.navigate(Route.Playlists) }
+            RailDivider()
+            ShortcutItem("Recent", vm.recentTracks.size.toString(), Icons.Rounded.History, Modifier.weight(1f)) { ui.navigate(Route.Recent) }
         }
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(10.dp))
         LazyRow(flingBehavior = rememberSmoothFling(), contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(22.dp)) {
             items(listOf(0, 1, 2, 3)) { i ->
                 val selected = sub == i
@@ -357,7 +362,7 @@ private fun SongsTab(state: LazyListState) {
         Box(Modifier.fillMaxSize()) {
             LazyColumn(flingBehavior = rememberSmoothFling(), state = state, contentPadding = PaddingValues(top = 4.dp, bottom = 16.dp, end = if (letters.isEmpty()) 0.dp else 14.dp)) {
                 itemsIndexed(songs, key = { _, t -> t.id }, contentType = { _, _ -> "track" }) { i, t ->
-                    TrackRow(t, t.id == currentId, vm.isPlaying, { vm.play(songs, i, false) }, modifier = Modifier.staggerIn(i))
+                    TrackRow(t, t.id == currentId, vm.isPlaying, { vm.play(songs, i, false) }, modifier = Modifier.staggerIn(i), scope = songs)
                 }
             }
             if (letters.isNotEmpty()) FastScroller(letters, state, Modifier.align(Alignment.CenterEnd))
@@ -653,7 +658,7 @@ fun CollectionScreen(
                     item { headerExtra() }
                     item { Spacer(Modifier.height(2.dp)) }
                     itemsIndexed(tracks, key = { i, t -> "${t.id}#$i" }) { i, t ->
-                        TrackRow(t, t.id == currentId, vm.isPlaying, { vm.play(tracks, i, false) }, modifier = Modifier.animateItem().staggerIn(i), index = if (showIndex) i else null, trailing = trailing?.invoke(t))
+                        TrackRow(t, t.id == currentId, vm.isPlaying, { vm.play(tracks, i, false) }, modifier = Modifier.animateItem().staggerIn(i), index = if (showIndex) i else null, trailing = trailing?.invoke(t), scope = tracks)
                     }
                 }
             }

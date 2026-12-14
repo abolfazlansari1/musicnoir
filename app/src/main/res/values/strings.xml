@@ -1,4 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Noir Music</string>
+    <string name="notification_channel_name">Noir Music playback</string>
+    <string name="shortcut_shuffle_short">Shuffle all</string>
+    <string name="shortcut_shuffle_long">Shuffle all songs</string>
+    <string name="shortcut_favorites_short">Favorites</string>
+    <string name="shortcut_favorites_long">Open favorites</string>
+    <string name="shortcut_search_short">Search</string>
+    <string name="shortcut_search_long">Search your library</string>
+    <string name="shortcut_equalizer_short">Equalizer</string>
+    <string name="shortcut_equalizer_long">Open the equalizer</string>
 </resources>
