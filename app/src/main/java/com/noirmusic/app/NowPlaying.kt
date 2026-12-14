@@ -159,12 +159,12 @@ fun NowPlayingScreen(onClose: () -> Unit, sts: SharedTransitionScope? = null, vi
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(colorStops = arrayOf(0f to Color.Black.copy(alpha = .10f), .5f to N.bg.copy(alpha = .45f), .9f to N.bg.copy(alpha = .94f)))))
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 22.dp)) {
             Row(Modifier.fillMaxWidth().dragToDismiss(offsetY, onClose), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onClose) { Icon(Icons.Rounded.KeyboardArrowDown, "Close player", tint = N.text, modifier = Modifier.size(30.dp)) }
+                IconButton(onClick = onClose) { Icon(Icons.Rounded.KeyboardArrowDown, t("Close player"), tint = N.text, modifier = Modifier.size(30.dp)) }
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("NOW PLAYING", color = N.text.copy(alpha = .7f), fontSize = 11.sp, letterSpacing = 2.sp, fontWeight = FontWeight.Bold)
-                    if (vm.queue.isNotEmpty()) Text("${vm.queueIndex + 1} of ${vm.queue.size}", color = N.muted, fontSize = 11.sp)
+                    Text(t("NOW PLAYING"), color = N.text.copy(alpha = .7f), fontSize = 11.sp, letterSpacing = ls(2f), fontWeight = FontWeight.Bold)
+                    if (vm.queue.isNotEmpty()) Text(tf("%s of %s", vm.queueIndex + 1, vm.queue.size), color = N.muted, fontSize = 11.sp)
                 }
-                IconButton(onClick = { ui.menu(track) }) { Icon(Icons.Rounded.MoreVert, "More", tint = N.text) }
+                IconButton(onClick = { ui.menu(track) }) { Icon(Icons.Rounded.MoreVert, t("More"), tint = N.text) }
             }
 
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(vertical = 8.dp)) {
@@ -186,15 +186,15 @@ fun NowPlayingScreen(onClose: () -> Unit, sts: SharedTransitionScope? = null, vi
 
             SeekSection()
 
-            Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Ltr { Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 ControlIcon(Icons.Rounded.Shuffle, "Shuffle", vm.shuffle) { vm.toggleShuffle() }
-                Icon(Icons.Rounded.SkipPrevious, "Previous", tint = N.text, modifier = Modifier.size(44.dp).clip(CircleShape).bounceClick { vm.previous() }.padding(4.dp))
+                Icon(Icons.Rounded.SkipPrevious, t("Previous"), tint = N.text, modifier = Modifier.size(44.dp).clip(CircleShape).bounceClick { vm.previous() }.padding(4.dp))
                 Box(Modifier.size(80.dp).shadow(20.dp, CircleShape, ambientColor = N.accent, spotColor = N.accent).clip(CircleShape).background(Brush.linearGradient(listOf(N.accentSoft, N.accent, androidx.compose.ui.graphics.lerp(N.accent, Color(0xFFFF5CD2), .45f)))).bounceClick { haptic(); vm.togglePlay() }, contentAlignment = Alignment.Center) {
                     PlayPauseIcon(vm.isPlaying, N.onAccent, Modifier.size(42.dp))
                 }
-                Icon(Icons.Rounded.SkipNext, "Next", tint = N.text, modifier = Modifier.size(44.dp).clip(CircleShape).bounceClick { vm.next() }.padding(4.dp))
+                Icon(Icons.Rounded.SkipNext, t("Next"), tint = N.text, modifier = Modifier.size(44.dp).clip(CircleShape).bounceClick { vm.next() }.padding(4.dp))
                 ControlIcon(if (vm.repeat == Player.REPEAT_MODE_ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat, "Repeat", vm.repeat != Player.REPEAT_MODE_OFF) { vm.cycleRepeat() }
-            }
+            } }
 
             vm.upNext?.let { nx ->
                 Row(
@@ -205,7 +205,7 @@ fun NowPlayingScreen(onClose: () -> Unit, sts: SharedTransitionScope? = null, vi
                     Artwork(nx, Modifier.size(38.dp), px = 96, corner = 10.dp)
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
-                        Text("UP NEXT", color = N.muted, fontSize = 10.sp, letterSpacing = 1.5.sp, fontWeight = FontWeight.Bold)
+                        Text(t("UP NEXT"), color = N.muted, fontSize = 10.sp, letterSpacing = ls(1.5f), fontWeight = FontWeight.Bold)
                         Text("${nx.title}  •  ${nx.artist}", color = N.text.copy(alpha = .9f), fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     Icon(Icons.Rounded.QueueMusic, null, tint = N.muted, modifier = Modifier.padding(horizontal = 8.dp).size(20.dp))
@@ -228,11 +228,14 @@ fun NowPlayingScreen(onClose: () -> Unit, sts: SharedTransitionScope? = null, vi
 @Composable
 private fun ControlIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, desc: String, active: Boolean, onClick: () -> Unit) {
     val tint by animateColorAsState(if (active) N.accent else N.text.copy(alpha = .75f), label = "ctl")
-    IconButton(onClick = onClick) { Icon(icon, desc, tint = tint) }
+    IconButton(onClick = onClick) { Icon(icon, t(desc), tint = tint) }
 }
 
 @Composable
-private fun SeekSection() {
+private fun SeekSection() { Ltr { SeekSectionInner() } }
+
+@Composable
+private fun SeekSectionInner() {
     val vm = LocalVm.current
     Column(Modifier.fillMaxWidth()) {
         SeekBar(progress = if (vm.duration > 0) vm.position.toFloat() / vm.duration else 0f, onSeek = { vm.seekFraction(it) }, color = N.text)
@@ -286,9 +289,9 @@ private fun LyricsView(track: MusicTrack) {
             is LyricsState.Message -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(s.text, color = N.text.copy(alpha = .8f), fontSize = 15.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                 Spacer(Modifier.height(14.dp))
-                Button(onClick = { vm.loadLyrics(track, true) }, colors = ButtonDefaults.buttonColors(containerColor = N.accent, contentColor = N.onAccent)) { Text("Try again", fontWeight = FontWeight.Bold) }
+                Button(onClick = { vm.loadLyrics(track, true) }, colors = ButtonDefaults.buttonColors(containerColor = N.accent, contentColor = N.onAccent)) { Text(t("Try again"), fontWeight = FontWeight.Bold) }
                 Spacer(Modifier.height(8.dp))
-                OutlinedButton(onClick = { picker.launch(arrayOf("*/*")) }) { Text("Import .lrc or .txt file", color = N.text) }
+                OutlinedButton(onClick = { picker.launch(arrayOf("*/*")) }) { Text(t("Import .lrc or .txt file"), color = N.text) }
             }
             is LyricsState.Loaded -> LyricsList(s) { picker.launch(arrayOf("*/*")) }
         }
@@ -319,8 +322,8 @@ private fun LyricsList(s: LyricsState.Loaded, onImport: () -> Unit) {
         }
         item {
             Column(Modifier.padding(top = 16.dp)) {
-                Text(if (s.synced) "Synced lyrics • tap a line to jump • ${s.source}" else "Plain lyrics • ${s.source}", color = N.muted, fontSize = 11.sp)
-                Text("Import a different lyrics file", color = N.accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onImport).padding(vertical = 8.dp))
+                Text(if (s.synced) tf("Synced lyrics • tap a line to jump • %s", s.source) else tf("Plain lyrics • %s", s.source), color = N.muted, fontSize = 11.sp)
+                Text(t("Import a different lyrics file"), color = N.accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onImport).padding(vertical = 8.dp))
             }
         }
     }
@@ -452,7 +455,7 @@ fun MiniPlayer(onOpen: () -> Unit, sts: SharedTransitionScope? = null, vis: Anim
                 Box(
                     Modifier.size(40.dp).clip(CircleShape).bounceClick { dir = 1; vm.next() },
                     contentAlignment = Alignment.Center
-                ) { Icon(Icons.Rounded.SkipNext, "Next", tint = Color.White.copy(alpha = .92f), modifier = Modifier.size(26.dp)) }
+                ) { Icon(Icons.Rounded.SkipNext, t("Next"), tint = Color.White.copy(alpha = .92f), modifier = Modifier.size(26.dp)) }
             }
 
             // thin progress line along the bottom edge

@@ -27,8 +27,10 @@ data class ArtistItem(val name: String, val tracks: List<MusicTrack>, val albumC
 
 data class FolderItem(val path: String, val name: String, val tracks: List<MusicTrack>)
 
-enum class SortKey(val label: String) {
-    TITLE("Title"), ARTIST("Artist"), ALBUM("Album"), DATE("Date added"), DURATION("Duration")
+enum class SortKey(val en: String) {
+    TITLE("Title"), ARTIST("Artist"), ALBUM("Album"), DATE("Date added"), DURATION("Duration");
+
+    val label: String get() = t(en)
 }
 
 data class LyricLine(val timeMs: Long, val text: String)
@@ -50,6 +52,7 @@ sealed interface Route {
     data object MostPlayed : Route
     data object Equalizer : Route
     data object Playlists : Route
+    data object About : Route
 }
 
 /** Stable key used to group songs into albums (and to navigate to one). */

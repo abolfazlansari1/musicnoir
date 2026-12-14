@@ -58,6 +58,9 @@ class Store(context: Context) {
     var keepScreenOn: Boolean get() = sp.getBoolean("keep_screen_on", false); set(v) { sp.edit().putBoolean("keep_screen_on", v).apply() }
     var haptics: Boolean get() = sp.getBoolean("haptics", true); set(v) { sp.edit().putBoolean("haptics", v).apply() }
     var startTab: Int get() = sp.getInt("start_tab", 0); set(v) { sp.edit().putInt("start_tab", v).apply() }
+    var language: String
+        get() = sp.getString("language", Lang.FA) ?: Lang.FA
+        set(v) { sp.edit().putString("language", v).apply() }
     var hiddenFolders: Set<String>
         get() = sp.getStringSet("hidden_folders", emptySet())?.toSet() ?: emptySet()
         set(v) { sp.edit().putStringSet("hidden_folders", v).apply() }

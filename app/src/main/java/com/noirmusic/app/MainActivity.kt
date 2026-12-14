@@ -114,6 +114,7 @@ class MainActivity : ComponentActivity() {
     private val vm: PlayerViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        Lang.init(this)
         installSplashScreen()
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT),
@@ -295,7 +296,7 @@ private fun NoirRoot(vm: PlayerViewModel) {
 
 @Composable
 private fun NoirNavBar(selected: Int, onMain: Boolean, onSelect: (Int) -> Unit) {
-    val items = listOf("Home" to Icons.Rounded.Home, "Library" to Icons.Rounded.LibraryMusic, "Search" to Icons.Rounded.Search, "Settings" to Icons.Rounded.Settings)
+    val items = listOf(t("Home") to Icons.Rounded.Home, t("Library") to Icons.Rounded.LibraryMusic, t("Search") to Icons.Rounded.Search, t("Settings") to Icons.Rounded.Settings)
     val shape = RoundedCornerShape(32.dp)
     Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 10.dp)) {
         BoxWithConstraints(
@@ -391,7 +392,7 @@ private fun SplashOverlay() {
         )
         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.offset(y = 168.dp).graphicsLayer { alpha = title.value; translationY = (1f - title.value) * 20f }) {
             Text("NOIR", color = Color(0xFFF7F0FF), fontSize = 38.sp, fontWeight = FontWeight.Black, letterSpacing = (9 + 12 * (1f - title.value)).sp)
-            Text("MUSIC PLAYER", color = Color(0xFFB596E8), fontSize = 11.sp, fontWeight = FontWeight.Medium, letterSpacing = 6.sp, modifier = Modifier.padding(top = 2.dp))
+            Text(t("MUSIC PLAYER"), color = Color(0xFFB596E8), fontSize = 11.sp, fontWeight = FontWeight.Medium, letterSpacing = ls(6f), modifier = Modifier.padding(top = 2.dp))
         }
         Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 72.dp).width(110.dp).height(3.dp).clip(CircleShape).background(Color.White.copy(alpha = .08f))) {
             Box(Modifier.fillMaxHeight().fillMaxWidth(.4f).graphicsLayer { translationX = shimmer * size.width * 2.5f }.background(Brush.horizontalGradient(listOf(Color.Transparent, pink, Color.Transparent))))

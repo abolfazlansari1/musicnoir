@@ -232,13 +232,13 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
             val al = list.groupBy { it.albumKey }.map { (id, ts) ->
                 val sorted = ts.sortedWith(compareBy({ it.trackNo }, { it.title.lowercase() }))
                 val artistNames = ts.map { it.artist }.distinct()
-                AlbumItem(id, ts.first().album, if (artistNames.size == 1) artistNames[0] else "Various artists", sorted)
+                AlbumItem(id, ts.first().album, if (artistNames.size == 1) artistNames[0] else tr("Various artists"), sorted)
             }.sortedBy { it.name.lowercase() }
             val ar = list.groupBy { it.artist.lowercase() }.map { (_, ts) ->
                 ArtistItem(ts.first().artist, ts, ts.map { it.albumId }.distinct().size)
             }.sortedBy { it.name.lowercase() }
             val fo = list.groupBy { it.folder }.map { (path, ts) ->
-                FolderItem(path, path.substringAfterLast('/').ifBlank { path }, ts)
+                FolderItem(path, if (path == "Internal storage" || path == "External") tr(path) else path.substringAfterLast('/').ifBlank { path }, ts)
             }.sortedBy { it.name.lowercase() }
             Triple(al, ar, fo)
         }
@@ -262,8 +262,9 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     fun chooseKeepScreenOn(v: Boolean) { keepScreenOn = v; store.keepScreenOn = v }
     fun chooseHaptics(v: Boolean) { haptics = v; store.haptics = v }
     fun chooseStartTab(v: Int) { startTab = v; store.startTab = v }
+    fun chooseLanguage(code: String) { Lang.set(code); store.language = code; loadLibrary(silent = true) }
 
-    fun hideFolder(path: String) { hiddenFolders = hiddenFolders + path; store.hiddenFolders = hiddenFolders; loadLibrary(silent = true); showToast("Folder hidden. Show it again in Settings") }
+    fun hideFolder(path: String) { hiddenFolders = hiddenFolders + path; store.hiddenFolders = hiddenFolders; loadLibrary(silent = true); showToast(tr("Folder hidden. Show it again in Settings")) }
     fun unhideFolder(path: String) { hiddenFolders = hiddenFolders - path; store.hiddenFolders = hiddenFolders; loadLibrary(silent = true) }
 
     fun addSearch(q: String) {
@@ -285,12 +286,12 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         if (c.mediaItemCount == 0) { play(list); return }
         known.putAll(list.associateBy { it.id })
         c.addMediaItems(c.currentMediaItemIndex + 1, list.map(::toItem))
-        showToast("${list.size} songs will play next")
+        showToast(tf("%s songs will play next", list.size))
     }
     fun favoriteAll(list: List<MusicTrack>) {
         favorites = favorites + list.map { it.id }
         store.favorites = favorites
-        showToast("Added ${list.size} songs to favorites")
+        showToast(tf("Added %s songs to favorites", list.size))
     }
 
     // ---------- backup / restore ----------
@@ -310,7 +311,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
                     ctx.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(o.toString(2).toByteArray()) }
                 }.isSuccess
             }
-            notice = if (ok) "Backup saved" else "Backup failed"
+            notice = if (ok) tr("Backup saved") else tr("Backup failed")
         }
     }
 
@@ -319,7 +320,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
             val text = withContext(Dispatchers.IO) {
                 runCatching { ctx.contentResolver.openInputStream(uri)!!.use { it.readBytes().toString(Charsets.UTF_8) } }.getOrNull()
             }
-            if (text == null) { notice = "Could not read the file"; return@launch }
+            if (text == null) { notice = tr("Could not read the file"); return@launch }
             try {
                 val o = JSONObject(text)
                 val byKey = tracks.associateBy { normalize(it.title) + "|" + normalize(it.artist) }
@@ -342,9 +343,9 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
                 }
                 favorites = favs; store.favorites = favs
                 savePlaylists(pls)
-                notice = "Backup restored"
+                notice = tr("Backup restored")
             } catch (_: Exception) {
-                notice = "This is not a valid backup file"
+                notice = tr("This is not a valid backup file")
             }
         }
     }
@@ -354,7 +355,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
             val text = withContext(Dispatchers.IO) {
                 runCatching { ctx.contentResolver.openInputStream(uri)!!.use { it.readBytes() }.toString(Charsets.UTF_8).removePrefix("\uFEFF") }.getOrNull()
             }
-            if (text.isNullOrBlank()) { lyrics = LyricsState.Message("That file could not be read."); return@launch }
+            if (text.isNullOrBlank()) { lyrics = LyricsState.Message(tr("That file could not be read.")); return@launch }
             val synced = Regex("\\[\\d{1,3}:\\d{2}").containsMatchIn(text)
             Lyrics.writeCache(File(ctx.filesDir, "lyrics"), t.id, Lyrics.Found(synced, text))
             lyricsFor = -1L
@@ -449,8 +450,8 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     private fun resolveExternal(uri: Uri): MusicTrack {
         val mediaId = runCatching { if (uri.authority == "media") ContentUris.parseId(uri) else -1L }.getOrDefault(-1L)
         tracks.firstOrNull { it.id == mediaId }?.let { return it }
-        var title = uri.lastPathSegment?.substringAfterLast('/')?.substringBeforeLast('.')?.ifBlank { null } ?: "Unknown title"
-        var artist = "Unknown artist"; var album = "Unknown album"; var dur = 0L
+        var title = uri.lastPathSegment?.substringAfterLast('/')?.substringBeforeLast('.')?.ifBlank { null } ?: tr("Unknown title")
+        var artist = tr("Unknown artist"); var album = tr("Unknown album"); var dur = 0L
         val r = MediaMetadataRetriever()
         try {
             r.setDataSource(ctx, uri)
@@ -515,7 +516,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         known[t.id] = t
         if (c.mediaItemCount == 0) { play(listOf(t)); return }
         c.addMediaItem(c.currentMediaItemIndex + 1, toItem(t))
-        showToast("Playing next")
+        showToast(tr("Playing next"))
     }
 
     fun addToQueue(t: MusicTrack) {
@@ -523,7 +524,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         known[t.id] = t
         if (c.mediaItemCount == 0) { play(listOf(t)); return }
         c.addMediaItem(toItem(t))
-        showToast("Added to queue")
+        showToast(tr("Added to queue"))
     }
 
     fun addAllToQueue(list: List<MusicTrack>) {
@@ -531,7 +532,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         if (c.mediaItemCount == 0) { play(list); return }
         known.putAll(list.associateBy { it.id })
         c.addMediaItems(list.map(::toItem))
-        showToast("Added ${list.size} songs to queue")
+        showToast(tf("Added %s songs to queue", list.size))
     }
 
     fun removeFromQueue(index: Int) { controller?.let { if (index in 0 until it.mediaItemCount) it.removeMediaItem(index) } }
@@ -546,14 +547,14 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         val removing = t.id in favorites
         favorites = if (removing) favorites - t.id else favorites + t.id
         store.favorites = favorites
-        showToast(if (removing) "Removed from favorites" else "Added to favorites")
+        showToast(if (removing) tr("Removed from favorites") else tr("Added to favorites"))
     }
 
     fun createPlaylist(name: String, initial: List<MusicTrack> = emptyList()): Boolean {
         val n = name.trim()
         if (n.isEmpty() || playlists.keys.any { it.equals(n, true) }) return false
         savePlaylists(playlists + (n to initial.map { it.id }.distinct()))
-        showToast(if (initial.isEmpty()) "Playlist created" else "Saved to \"$n\"")
+        showToast(if (initial.isEmpty()) tr("Playlist created") else tf("Saved to \"%s\"", n))
         return true
     }
 
@@ -570,7 +571,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     fun addToPlaylist(name: String, list: List<MusicTrack>) {
         val cur = playlists[name] ?: return
         savePlaylists(playlists + (name to (cur + list.map { it.id }.filter { it !in cur }).distinct()))
-        showToast(if (list.size == 1) "Added to \"$name\"" else "Added ${list.size} songs to \"$name\"")
+        showToast(if (list.size == 1) tf("Added to \"%s\"", name) else tf("Added %s songs to \"%s\"", list.size, name))
     }
 
     fun removeFromPlaylist(name: String, id: Long) {
@@ -636,16 +637,16 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
             val result: LyricsState = withContext(Dispatchers.IO) {
                 try {
                     val cached = if (force) null else Lyrics.readCache(dir, t.id)
-                    val found = cached ?: Lyrics.fetch(t)?.also { Lyrics.writeCache(dir, t.id, it) }
+                    val found = cached ?: Lyrics.fetch(t.copy(artist = if (Lang.isUnknown(t.artist)) "Unknown artist" else t.artist, album = if (Lang.isUnknown(t.album)) "Unknown album" else t.album))?.also { Lyrics.writeCache(dir, t.id, it) }
                     when {
-                        found == null -> LyricsState.Message("No lyrics found for this track.")
-                        found.instrumental -> LyricsState.Message("This track is instrumental.")
-                        else -> LyricsState.Loaded(Lyrics.toLines(found), found.synced, if (cached != null) "Saved" else "LRCLIB")
+                        found == null -> LyricsState.Message(tr("No lyrics found for this track."))
+                        found.instrumental -> LyricsState.Message(tr("This track is instrumental."))
+                        else -> LyricsState.Loaded(Lyrics.toLines(found), found.synced, if (cached != null) tr("Saved") else "LRCLIB")
                     }
                 } catch (_: IOException) {
-                    LyricsState.Message("Could not load lyrics. Check your internet connection.")
+                    LyricsState.Message(tr("Could not load lyrics. Check your internet connection."))
                 } catch (_: Exception) {
-                    LyricsState.Message("Lyrics could not be read.")
+                    LyricsState.Message(tr("Lyrics could not be read."))
                 }
             }
             if (lyricsFor == t.id) lyrics = result

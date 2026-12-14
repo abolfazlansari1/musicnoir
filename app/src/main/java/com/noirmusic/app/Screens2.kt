@@ -110,9 +110,9 @@ fun SearchScreen(state: LazyListState) {
         ScreenTitle("Search")
         OutlinedTextField(
             query, { query = it }, Modifier.fillMaxWidth().padding(horizontal = 18.dp),
-            placeholder = { Text("Songs, artists, albums", color = N.muted) },
+            placeholder = { Text(t("Songs, artists, albums"), color = N.muted) },
             leadingIcon = { Icon(Icons.Rounded.Search, null, tint = N.muted) },
-            trailingIcon = { if (query.isNotEmpty()) IconButton(onClick = { query = "" }) { Icon(Icons.Rounded.Close, "Clear", tint = N.muted) } },
+            trailingIcon = { if (query.isNotEmpty()) IconButton(onClick = { query = "" }) { Icon(Icons.Rounded.Close, t("Clear"), tint = N.muted) } },
             singleLine = true, shape = RoundedCornerShape(18.dp),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             keyboardActions = KeyboardActions(onSearch = { keyboard?.hide(); vm.addSearch(query) }),
@@ -127,8 +127,8 @@ fun SearchScreen(state: LazyListState) {
             q.isEmpty() && vm.searchHistory.isEmpty() -> EmptyState(icon = Icons.Rounded.Search, title = "Search your library", subtitle = "Type a song, artist or album name. Persian and Arabic letters match each other.")
             q.isEmpty() -> Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Recent searches", color = N.text, fontWeight = FontWeight.Bold, fontSize = 16.sp, modifier = Modifier.weight(1f))
-                    TextButton(onClick = { vm.clearSearchHistory() }) { Text("Clear", color = N.accent) }
+                    Text(t("Recent searches"), color = N.text, fontWeight = FontWeight.Bold, fontSize = 16.sp, modifier = Modifier.weight(1f))
+                    TextButton(onClick = { vm.clearSearchHistory() }) { Text(t("Clear"), color = N.accent) }
                 }
                 vm.searchHistory.forEach { h ->
                     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { query = h }.padding(vertical = 12.dp, horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -138,7 +138,7 @@ fun SearchScreen(state: LazyListState) {
                     }
                 }
             }
-            songs.isEmpty() && albums.isEmpty() && artists.isEmpty() -> EmptyState(icon = Icons.Rounded.Search, title = "No results", subtitle = "Nothing matches \"$query\".")
+            songs.isEmpty() && albums.isEmpty() && artists.isEmpty() -> EmptyState(icon = Icons.Rounded.Search, title = "No results", subtitle = tf("Nothing matches \"%s\".", query))
             else -> LazyColumn(flingBehavior = rememberSmoothFling(), state = state, contentPadding = PaddingValues(bottom = 16.dp)) {
                 if (artists.isNotEmpty()) {
                     item { SectionHeader("Artists") }
@@ -162,7 +162,7 @@ fun SearchScreen(state: LazyListState) {
                     }
                 }
                 if (songs.isNotEmpty()) {
-                    item { SectionHeader("Songs (${songs.size})") }
+                    item { SectionHeader(tf("Songs (%s)", songs.size)) }
                     itemsIndexed(songs, key = { _, t -> t.id }) { i, t ->
                         TrackRow(t, t.id == currentId, vm.isPlaying, { keyboard?.hide(); vm.addSearch(query); vm.play(songs, i, false) })
                     }
@@ -177,7 +177,7 @@ fun SearchScreen(state: LazyListState) {
 @Composable
 private fun SettingsCard(title: String, content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).clip(RoundedCornerShape(24.dp)).background(N.panel).hairline(RoundedCornerShape(24.dp)).padding(vertical = 8.dp)) {
-        Text(title.uppercase(), color = N.accent, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+        Text(t(title).uppercase(), color = N.accent, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = ls(2f), modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
         content()
     }
 }
@@ -189,8 +189,8 @@ private fun SettingRow(title: String, subtitle: String? = null, onClick: (() -> 
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(Modifier.weight(1f)) {
-            Text(title, color = N.text, fontSize = 15.sp, fontWeight = FontWeight.Medium)
-            if (subtitle != null) Text(subtitle, color = N.muted, fontSize = 12.sp)
+            Text(t(title), color = N.text, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+            if (subtitle != null) Text(t(subtitle), color = N.muted, fontSize = 12.sp)
         }
         trailing()
     }
@@ -218,8 +218,16 @@ fun SettingsScreen(state: LazyListState) {
     LazyColumn(flingBehavior = rememberSmoothFling(), state = state, contentPadding = PaddingValues(bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item { ScreenTitle("Settings") }
         item {
+            SettingsCard("Language") {
+                Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    NoirChip("فارسی", Lang.current == Lang.FA, { vm.chooseLanguage(Lang.FA) })
+                    NoirChip("English", Lang.current == Lang.EN, { vm.chooseLanguage(Lang.EN) })
+                }
+            }
+        }
+        item {
             SettingsCard("Appearance") {
-                Text("Accent color", color = N.text, fontSize = 15.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+                Text(t("Accent color"), color = N.text, fontSize = 15.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
                 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
                 androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     val swatches = AccentChoices.toMutableList().also {
@@ -233,8 +241,8 @@ fun SettingsScreen(state: LazyListState) {
                                 Modifier.size(46.dp).scale(scale).clip(CircleShape).background(color)
                                     .then(if (sel) Modifier.border(3.dp, Color.White, CircleShape) else Modifier.border(1.dp, Color.White.copy(alpha = .12f), CircleShape)),
                                 contentAlignment = Alignment.Center
-                            ) { if (sel) Icon(Icons.Rounded.Check, name, tint = Color.Black.copy(alpha = .75f), modifier = Modifier.size(22.dp)) }
-                            Text(name, color = if (sel) N.text else N.muted, fontSize = 11.sp, maxLines = 1, modifier = Modifier.padding(top = 6.dp))
+                            ) { if (sel) Icon(Icons.Rounded.Check, t(name), tint = Color.Black.copy(alpha = .75f), modifier = Modifier.size(22.dp)) }
+                            Text(t(name), color = if (sel) N.text else N.muted, fontSize = 11.sp, maxLines = 1, modifier = Modifier.padding(top = 6.dp))
                         }
                     }
                 }
@@ -255,26 +263,26 @@ fun SettingsScreen(state: LazyListState) {
             SettingsCard("Playback") {
                 SettingRow(
                     "Sleep timer",
-                    when { endOfTrack -> "Stops after this song"; remaining > 0 -> "Stops in ${formatTime(remaining * 1000L)}"; else -> "Off" },
+                    when { endOfTrack -> "Stops after this song"; remaining > 0 -> tf("Stops in %s", formatTime(remaining * 1000L)); else -> "Off" },
                     onClick = ui.showSleep
                 ) { Icon(Icons.Rounded.Timer, null, tint = N.accent) }
-                SettingRow("Speed and pitch", "Speed ${"%.2f".format(Locale.US, vm.speed)}x  •  Pitch ${"%.2f".format(Locale.US, vm.pitch)}x", onClick = ui.showSpeed) { Icon(Icons.Rounded.Speed, null, tint = N.accent) }
+                SettingRow("Speed and pitch", tf("Speed %s×  •  Pitch %s×", Lang.dec(vm.speed, 2), Lang.dec(vm.pitch, 2)), onClick = ui.showSpeed) { Icon(Icons.Rounded.Speed, null, tint = N.accent) }
                 SettingRow("Skip silence", "Jump over silent parts of tracks") { NoirSwitch(vm.skipSilence) { vm.chooseSkipSilence(it) } }
-                SettingRow("Equalizer", "Presets, bands, bass boost, virtualizer", onClick = { ui.navigate(Route.Equalizer) }) { Icon(Icons.Rounded.ChevronRight, null, tint = N.muted) }
+                SettingRow("Equalizer", "Presets, bands, bass boost, virtualizer", onClick = { ui.navigate(Route.Equalizer) }) { Icon(Icons.Rounded.ChevronRight, null, tint = N.muted, modifier = Modifier.mirrorRtl()) }
             }
         }
         item {
             SettingsCard("Library") {
                 SettingRow("Hide songs shorter than") {}
                 Row(Modifier.padding(horizontal = 16.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(0 to "Show all", 15 to "15 s", 30 to "30 s", 60 to "60 s").forEach { (sec, label) ->
+                    listOf(0 to "Show all", 15 to tf("%s s", 15), 30 to tf("%s s", 30), 60 to tf("%s s", 60)).forEach { (sec, label) ->
                         NoirChip(label, vm.minDurationSec == sec, { vm.setMinDuration(sec) })
                     }
                 }
                 SettingRow("Include non-music audio", "Voice notes, recordings and similar files") { NoirSwitch(vm.includeNonMusic) { vm.chooseIncludeNonMusic(it) } }
-                SettingRow("Rescan library", "${vm.tracks.size} songs • ${vm.albums.size} albums • ${vm.artists.size} artists", onClick = { vm.loadLibrary() })
+                SettingRow("Rescan library", tf("%s songs • %s albums • %s artists", vm.tracks.size, vm.albums.size, vm.artists.size), onClick = { vm.loadLibrary() })
                 vm.hiddenFolders.sorted().forEach { path ->
-                    SettingRow("Hidden: ${path.substringAfterLast('/').ifBlank { path }}", path) {
+                    SettingRow(tf("Hidden: %s", path.substringAfterLast('/').ifBlank { path }), path) {
                         TextButton(onClick = { vm.unhideFolder(path) }) { Text("Show", color = N.accent, fontWeight = FontWeight.Bold) }
                     }
                 }
@@ -285,14 +293,14 @@ fun SettingsScreen(state: LazyListState) {
                 SettingRow("Back up favorites and playlists", "Saves a file you can restore after reinstalling", onClick = { exportLauncher.launch("noir-music-backup.json") })
                 SettingRow("Restore from backup", "Merges favorites and playlists from a backup file", onClick = { importLauncher.launch(arrayOf("*/*")) })
                 vm.notice?.let { Text(it, color = N.accent, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) }
-                SettingRow("Clear play history", "Recently played and most played lists", onClick = { vm.clearHistory(); cleared = "Play history cleared" })
-                SettingRow("Clear saved lyrics", "Downloaded lyrics are re-fetched when needed", onClick = { vm.clearLyricsCache(); cleared = "Saved lyrics cleared" })
+                SettingRow("Clear play history", "Recently played and most played lists", onClick = { vm.clearHistory(); cleared = t("Play history cleared") })
+                SettingRow("Clear saved lyrics", "Downloaded lyrics are re-fetched when needed", onClick = { vm.clearLyricsCache(); cleared = t("Saved lyrics cleared") })
                 cleared?.let { Text(it, color = N.accent, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) }
             }
         }
         item {
             SettingsCard("About") {
-                SettingRow("Noir Music", "Version $version") {}
+                SettingRow("About Noir Music", tf("Version %s", Lang.digits(version)), onClick = { ui.navigate(Route.About) }) { Icon(Icons.Rounded.ChevronRight, null, tint = N.muted, modifier = Modifier.mirrorRtl()) }
                 SettingRow("Lyrics", "Provided by LRCLIB (lrclib.net)") {}
             }
         }
@@ -305,13 +313,13 @@ fun SettingsScreen(state: LazyListState) {
 fun EqualizerScreen(onBack: () -> Unit) {
     val fx by AudioFx.state.collectAsState()
     LazyColumn(Modifier.fillMaxSize(), flingBehavior = rememberSmoothFling(), contentPadding = PaddingValues(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        item { TopBar("Equalizer", onBack) { TextButton(onClick = { AudioFx.reset() }, enabled = fx.available) { Text("Reset", color = if (fx.available) N.accent else N.muted) } } }
+        item { TopBar("Equalizer", onBack) { TextButton(onClick = { AudioFx.reset() }, enabled = fx.available) { Text(t("Reset"), color = if (fx.available) N.accent else N.muted) } } }
         item {
             Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp).clip(RoundedCornerShape(20.dp)).background(N.panel).padding(16.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("Audio effects", color = N.text, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                        Text(if (fx.available) (if (fx.enabled) "On" else "Off") else "Not available on this device", color = N.muted, fontSize = 12.sp)
+                        Text(t("Audio effects"), color = N.text, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                        Text(t(if (fx.available) (if (fx.enabled) "On" else "Off") else "Not available on this device"), color = N.muted, fontSize = 12.sp)
                     }
                     NoirSwitch(fx.enabled) { AudioFx.setEnabled(it) }
                 }
@@ -330,14 +338,14 @@ fun EqualizerScreen(onBack: () -> Unit) {
                     EqCurve(fx.levels, fx.minLevel, fx.maxLevel, fx.enabled)
                     Spacer(Modifier.height(10.dp))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                        fx.levels.forEachIndexed { i, level ->
+                        fx.levels.withIndex().let { if (Lang.isFa) it.reversed() else it.toList() }.forEach { (i, level) ->
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text(String.format(Locale.US, "%+.1f", level / 100f), color = N.muted, fontSize = 10.sp)
+                                Text(Lang.digits(String.format(Locale.US, "%+.1f", level / 100f)), color = N.muted, fontSize = 10.sp)
                                 Spacer(Modifier.height(6.dp))
                                 BandSlider(level, fx.minLevel, fx.maxLevel, fx.enabled) { AudioFx.setBand(i, it) }
                                 Spacer(Modifier.height(6.dp))
                                 val hz = fx.freqsHz.getOrElse(i) { 0 }
-                                Text(if (hz >= 1000) String.format(Locale.US, "%.1fk", hz / 1000f).replace(".0k", "k") else "$hz", color = N.text, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                                Text(Lang.digits(if (hz >= 1000) String.format(Locale.US, "%.1fk", hz / 1000f).replace(".0k", "k") else "$hz"), color = N.text, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                                 Text("Hz", color = N.muted, fontSize = 9.sp)
                             }
                         }
@@ -350,7 +358,7 @@ fun EqualizerScreen(onBack: () -> Unit) {
                 FxSlider("Bass boost", fx.bass / 10, fx.available && fx.bassSupported) { AudioFx.setBass(it * 10) }
                 FxSlider("Virtualizer", fx.virt / 10, fx.available && fx.virtSupported) { AudioFx.setVirtualizer(it * 10) }
                 FxSlider("Loudness boost", fx.loud / 20, fx.available) { AudioFx.setLoudness(it * 20) }
-                Text("Effects are applied by the Android audio engine. Support differs between devices.", color = N.muted, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))
+                Text(t("Effects are applied by the Android audio engine. Support differs between devices."), color = N.muted, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))
             }
         }
     }
@@ -359,8 +367,8 @@ fun EqualizerScreen(onBack: () -> Unit) {
 @Composable
 private fun FxSlider(label: String, percent: Int, enabled: Boolean, onChange: (Int) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(label, color = if (enabled) N.text else N.muted, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-        Text("$percent%", color = N.muted, fontSize = 12.sp)
+        Text(t(label), color = if (enabled) N.text else N.muted, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+        Text(Lang.num(percent) + "%", color = N.muted, fontSize = 12.sp)
     }
     Slider(
         value = percent.toFloat(), onValueChange = { onChange(it.toInt()) }, valueRange = 0f..100f, enabled = enabled,

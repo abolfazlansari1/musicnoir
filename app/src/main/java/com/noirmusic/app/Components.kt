@@ -48,7 +48,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AddToQueue
-import androidx.compose.material.icons.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.PlaylistAdd
@@ -142,7 +142,7 @@ fun Modifier.hairline(shape: androidx.compose.ui.graphics.Shape): Modifier =
 @Composable
 fun ScreenTitle(title: String, modifier: Modifier = Modifier) {
     Text(
-        title, color = N.text, fontSize = 32.sp, fontWeight = FontWeight.Bold, letterSpacing = (-.5).sp,
+        t(title), color = N.text, fontSize = 32.sp, fontWeight = FontWeight.Bold, letterSpacing = ls(-.5f),
         modifier = modifier.padding(start = 20.dp, top = 20.dp, bottom = 12.dp)
     )
 }
@@ -185,7 +185,7 @@ fun TrackRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (index != null) {
-            Text("${index + 1}", color = N.muted, fontSize = 12.sp, modifier = Modifier.width(28.dp), textAlign = TextAlign.Center)
+            Text(Lang.num(index + 1), color = N.muted, fontSize = 12.sp, modifier = Modifier.width(28.dp), textAlign = TextAlign.Center)
         }
         Box(Modifier.size(56.dp)) {
             Artwork(track, Modifier.fillMaxSize(), px = 160, corner = 13.dp)
@@ -204,7 +204,7 @@ fun TrackRow(
             Text(track.title, color = if (isCurrent) N.accent else N.text, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text("${track.artist}  •  ${formatTime(track.duration)}", color = N.muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        if (trailing != null) trailing() else IconButton(onClick = { ui.menu(track) }) { Icon(Icons.Rounded.MoreVert, "More", tint = N.muted) }
+        if (trailing != null) trailing() else IconButton(onClick = { ui.menu(track) }) { Icon(Icons.Rounded.MoreVert, t("More"), tint = N.muted) }
     }
 }
 
@@ -218,21 +218,21 @@ fun SelectionBar(modifier: Modifier = Modifier) {
             .background(N.panel2).padding(horizontal = 6.dp, vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        IconButton(onClick = { vm.clearSelection() }) { Icon(Icons.Rounded.Close, "Cancel selection", tint = N.text) }
-        Text("${sel.size} selected", color = N.text, fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.weight(1f))
-        IconButton(onClick = { vm.play(sel, 0, false); vm.clearSelection() }) { Icon(Icons.Rounded.PlayArrow, "Play", tint = N.accent) }
-        IconButton(onClick = { vm.playNextAll(sel); vm.clearSelection() }) { Icon(Icons.Rounded.PlaylistPlay, "Play next", tint = N.text) }
-        IconButton(onClick = { vm.addAllToQueue(sel); vm.clearSelection() }) { Icon(Icons.Rounded.AddToQueue, "Add to queue", tint = N.text) }
-        IconButton(onClick = { ui.addToPlaylist(sel); vm.clearSelection() }) { Icon(Icons.Rounded.PlaylistAdd, "Add to playlist", tint = N.text) }
-        IconButton(onClick = { vm.favoriteAll(sel); vm.clearSelection() }) { Icon(Icons.Rounded.Favorite, "Favorite", tint = N.text) }
+        IconButton(onClick = { vm.clearSelection() }) { Icon(Icons.Rounded.Close, t("Cancel selection"), tint = N.text) }
+        Text(tf("%s selected", sel.size), color = N.text, fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.weight(1f))
+        IconButton(onClick = { vm.play(sel, 0, false); vm.clearSelection() }) { Icon(Icons.Rounded.PlayArrow, t("Play"), tint = N.accent) }
+        IconButton(onClick = { vm.playNextAll(sel); vm.clearSelection() }) { Icon(Icons.Rounded.PlaylistPlay, t("Play next"), tint = N.text) }
+        IconButton(onClick = { vm.addAllToQueue(sel); vm.clearSelection() }) { Icon(Icons.Rounded.AddToQueue, t("Add to queue"), tint = N.text) }
+        IconButton(onClick = { ui.addToPlaylist(sel); vm.clearSelection() }) { Icon(Icons.Rounded.PlaylistAdd, t("Add to playlist"), tint = N.text) }
+        IconButton(onClick = { vm.favoriteAll(sel); vm.clearSelection() }) { Icon(Icons.Rounded.Favorite, t("Favorite"), tint = N.text) }
     }
 }
 
 @Composable
 fun SectionHeader(title: String, modifier: Modifier = Modifier, action: String? = null, onAction: () -> Unit = {}) {
     Row(modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(title, color = N.text, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
-        if (action != null) Text(action, color = N.accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onAction).padding(6.dp))
+        Text(t(title), color = N.text, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
+        if (action != null) Text(t(action), color = N.accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onAction).padding(6.dp))
     }
 }
 
@@ -249,7 +249,7 @@ fun ShuffleRow(onShuffle: () -> Unit, subtitle: String? = null, modifier: Modifi
             ) { Icon(Icons.Rounded.Shuffle, null, tint = N.onAccent, modifier = Modifier.size(22.dp)) }
             Spacer(Modifier.width(14.dp))
             Column {
-                Text("Shuffle playback", color = N.text, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+                Text(t("Shuffle playback"), color = N.text, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
                 if (subtitle != null) Text(subtitle, color = N.muted, fontSize = 12.sp, maxLines = 1)
             }
         }
@@ -271,9 +271,9 @@ fun FeatureCard(title: String, subtitle: String?, icon: ImageVector, base: Color
         Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 9.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(icon, null, tint = Color.White, modifier = Modifier.size(18.dp))
             Spacer(Modifier.weight(1f))
-            if (subtitle != null) Text(subtitle, color = Color.White.copy(alpha = .75f), fontSize = 11.sp, maxLines = 1)
+            if (subtitle != null) Text(Lang.digits(t(subtitle)), color = Color.White.copy(alpha = .75f), fontSize = 11.sp, maxLines = 1)
         }
-        Text(title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.align(Alignment.BottomStart).padding(start = 12.dp, bottom = 9.dp, end = 12.dp))
+        Text(t(title), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.align(Alignment.BottomStart).padding(start = 12.dp, bottom = 9.dp, end = 12.dp))
     }
 }
 
@@ -289,12 +289,12 @@ fun EmptyState(icon: ImageVector = Icons.Rounded.LibraryMusic, title: String, su
             Icon(icon, null, tint = N.accent, modifier = Modifier.size(40.dp))
         }
         Spacer(Modifier.height(18.dp))
-        Text(title, color = N.text, fontWeight = FontWeight.Bold, fontSize = 18.sp, textAlign = TextAlign.Center)
+        Text(t(title), color = N.text, fontWeight = FontWeight.Bold, fontSize = 18.sp, textAlign = TextAlign.Center)
         Spacer(Modifier.height(6.dp))
-        Text(subtitle, color = N.muted, fontSize = 13.sp, textAlign = TextAlign.Center)
+        Text(t(subtitle), color = N.muted, fontSize = 13.sp, textAlign = TextAlign.Center)
         if (actionLabel != null) {
             Spacer(Modifier.height(18.dp))
-            Button(onClick = onAction, shape = RoundedCornerShape(14.dp), colors = ButtonDefaults.buttonColors(containerColor = N.accent, contentColor = N.onAccent)) { Text(actionLabel, fontWeight = FontWeight.Bold) }
+            Button(onClick = onAction, shape = RoundedCornerShape(14.dp), colors = ButtonDefaults.buttonColors(containerColor = N.accent, contentColor = N.onAccent)) { Text(t(actionLabel), fontWeight = FontWeight.Bold) }
         }
     }
 }
@@ -304,15 +304,15 @@ fun NoirChip(label: String, selected: Boolean, onClick: () -> Unit, modifier: Mo
     val bg by animateColorAsState(if (selected) N.accent else N.panel2, label = "chipbg")
     val fg by animateColorAsState(if (selected) N.onAccent else N.muted, label = "chipfg")
     Box(modifier.clip(RoundedCornerShape(50)).background(bg).bounceClick(onClick = onClick).padding(horizontal = 16.dp, vertical = 8.dp)) {
-        Text(label, color = fg, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        Text(t(label), color = fg, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 
 @Composable
 fun TopBar(title: String, onBack: () -> Unit, actions: @Composable () -> Unit = {}) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = onBack) { Icon(Icons.Rounded.ArrowBack, "Back", tint = N.text) }
-        Text(title, color = N.text, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, t("Back"), tint = N.text) }
+        Text(t(title), color = N.text, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         actions()
     }
 }
@@ -338,7 +338,7 @@ fun FavoriteButton(favorite: Boolean, onClick: () -> Unit, modifier: Modifier = 
             favorite, label = "fav",
             transitionSpec = { (scaleIn(spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMedium)) + fadeIn()) togetherWith (scaleOut() + fadeOut()) }
         ) { fav ->
-            Icon(if (fav) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, if (fav) "Remove from favorites" else "Add to favorites", tint = if (fav) N.accent else N.muted, modifier = Modifier.size(size).graphicsLayer { scaleX = pop.value; scaleY = pop.value })
+            Icon(if (fav) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, if (fav) t("Remove from favorites") else t("Add to favorites"), tint = if (fav) N.accent else N.muted, modifier = Modifier.size(size).graphicsLayer { scaleX = pop.value; scaleY = pop.value })
         }
     }
 }
@@ -356,7 +356,7 @@ fun Modifier.staggerIn(index: Int, maxStagger: Int = 5): Modifier {
 @Composable
 fun PlayPauseIcon(playing: Boolean, tint: Color, modifier: Modifier = Modifier) {
     AnimatedContent(playing, label = "pp", transitionSpec = { (scaleIn(tween(160)) + fadeIn(tween(160))) togetherWith (scaleOut(tween(120)) + fadeOut(tween(120))) }) { p ->
-        Icon(if (p) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (p) "Pause" else "Play", tint = tint, modifier = modifier)
+        Icon(if (p) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (p) t("Pause") else t("Play"), tint = tint, modifier = modifier)
     }
 }
 
@@ -395,16 +395,16 @@ fun formatTime(ms: Long): String {
     val h = total / 3600
     val m = (total % 3600) / 60
     val s = total % 60
-    return if (h > 0) String.format(Locale.US, "%d:%02d:%02d", h, m, s) else String.format(Locale.US, "%d:%02d", m, s)
+    return Lang.digits(if (h > 0) String.format(Locale.US, "%d:%02d:%02d", h, m, s) else String.format(Locale.US, "%d:%02d", m, s))
 }
 
 fun formatSize(bytes: Long): String {
     if (bytes <= 0) return "-"
     val mb = bytes / 1048576.0
-    return if (mb >= 1) String.format(Locale.US, "%.1f MB", mb) else String.format(Locale.US, "%.0f KB", bytes / 1024.0)
+    return Lang.digits(if (mb >= 1) String.format(Locale.US, "%.1f", mb) + " " + t("MB") else String.format(Locale.US, "%.0f", bytes / 1024.0) + " " + t("KB"))
 }
 
-fun songCount(n: Int) = if (n == 1) "1 song" else "$n songs"
+fun songCount(n: Int) = if (n == 1) t("1 song") else tf("%s songs", n)
 
 @Composable
 fun rememberSmoothFling(): androidx.compose.foundation.gestures.FlingBehavior = androidx.compose.foundation.gestures.ScrollableDefaults.flingBehavior()

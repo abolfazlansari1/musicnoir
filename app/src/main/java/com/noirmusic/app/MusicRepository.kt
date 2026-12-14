@@ -49,9 +49,9 @@ class MusicRepository(private val context: Context) {
                 val artist = c.getString(iArtist)
                 result += MusicTrack(
                     id = id,
-                    title = c.getString(iTitle)?.takeIf { it.isNotBlank() } ?: "Unknown title",
-                    artist = artist?.takeUnless { it.isBlank() || it == "<unknown>" } ?: "Unknown artist",
-                    album = c.getString(iAlbum)?.takeIf { it.isNotBlank() && it != "<unknown>" } ?: "Unknown album",
+                    title = c.getString(iTitle)?.takeIf { it.isNotBlank() } ?: tr("Unknown title"),
+                    artist = artist?.takeUnless { it.isBlank() || it == "<unknown>" } ?: tr("Unknown artist"),
+                    album = c.getString(iAlbum)?.takeIf { it.isNotBlank() && it != "<unknown>" } ?: tr("Unknown album"),
                     duration = c.getLong(iDur),
                     uri = ContentUris.withAppendedId(collection, id),
                     albumId = albumId,

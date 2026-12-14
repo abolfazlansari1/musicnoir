@@ -16,6 +16,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.sp
 
 val AccentChoices = listOf(
@@ -57,13 +59,18 @@ fun NoirTheme(accentIndex: Int, amoled: Boolean, content: @Composable () -> Unit
     val ctx = LocalContext.current
     val dyn = if (Build.VERSION.SDK_INT >= 31 && accentIndex == AccentChoices.size) dynamicDarkColorScheme(ctx).primary else null
     val c = remember(accentIndex, amoled, dyn) { buildColors(accentIndex, amoled, dyn) }
+    val fa = Lang.isFa
+    val font = remember { loadAppFont(ctx) }
     val base = Typography()
     val typography = base.copy(
-        titleLarge = base.titleLarge.copy(fontWeight = FontWeight.ExtraBold, letterSpacing = (-.2).sp),
+        titleLarge = base.titleLarge.copy(fontWeight = FontWeight.ExtraBold, letterSpacing = if (fa) 0.sp else (-.2).sp),
         titleMedium = base.titleMedium.copy(fontWeight = FontWeight.SemiBold),
         bodyMedium = base.bodyMedium.copy(fontSize = 14.sp)
-    )
-    CompositionLocalProvider(LocalNoir provides c) {
+    ).withFont(if (fa) font else null)
+    CompositionLocalProvider(
+        LocalNoir provides c,
+        LocalLayoutDirection provides (if (fa) LayoutDirection.Rtl else LayoutDirection.Ltr)
+    ) {
         MaterialTheme(
             colorScheme = darkColorScheme(
                 primary = c.accent, onPrimary = c.onAccent, secondary = c.accentSoft,

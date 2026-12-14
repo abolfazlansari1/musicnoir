@@ -117,16 +117,16 @@ fun HomeScreen(state: LazyListState) {
     val vm = LocalVm.current
     val ui = LocalUi.current
     val hour = remember { Calendar.getInstance().get(Calendar.HOUR_OF_DAY) }
-    val greeting = when { hour < 5 -> "Good night"; hour < 12 -> "Good morning"; hour < 18 -> "Good afternoon"; else -> "Good evening" }
+    val greeting = when { hour < 5 -> t("Good night"); hour < 12 -> t("Good morning"); hour < 18 -> t("Good afternoon"); else -> t("Good evening") }
     val currentId = vm.current?.id
     LazyColumn(flingBehavior = rememberSmoothFling(), state = state, contentPadding = PaddingValues(bottom = 20.dp)) {
         item {
             Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 8.dp, top = 14.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("NOIR MUSIC", color = N.accent, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 3.sp)
+                    Text(t("NOIR MUSIC"), color = N.accent, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = ls(3f))
                     Text(greeting, color = N.text, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold)
                 }
-                IconButton(onClick = { ui.navigate(Route.Equalizer) }) { Icon(Icons.Rounded.Equalizer, "Equalizer", tint = N.accent) }
+                IconButton(onClick = { ui.navigate(Route.Equalizer) }) { Icon(Icons.Rounded.Equalizer, t("Equalizer"), tint = N.accent) }
             }
         }
         if (!vm.permissionGranted) {
@@ -211,7 +211,7 @@ private fun HeroCard() {
         Artwork(track, Modifier.size(104.dp), px = 320, corner = 22.dp)
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
-            Text(if (isCurrent) "NOW PLAYING" else "CONTINUE LISTENING", color = N.text.copy(alpha = .7f), fontSize = 10.sp, letterSpacing = 2.sp, fontWeight = FontWeight.Bold)
+            Text(if (isCurrent) t("NOW PLAYING") else t("CONTINUE LISTENING"), color = N.text.copy(alpha = .7f), fontSize = 10.sp, letterSpacing = ls(2f), fontWeight = FontWeight.Bold)
             Text(track.title, color = N.text, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
             Text(track.artist, color = N.text.copy(alpha = .7f), fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(10.dp))
@@ -223,7 +223,7 @@ private fun HeroCard() {
             ) {
                 PlayPauseIcon(isCurrent && vm.isPlaying, Color(0xFF14101C), Modifier.size(20.dp))
                 Spacer(Modifier.width(6.dp))
-                Text(if (isCurrent && vm.isPlaying) "Pause" else "Play", color = Color(0xFF14101C), fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                Text(if (isCurrent && vm.isPlaying) t("Pause") else t("Play"), color = Color(0xFF14101C), fontWeight = FontWeight.Bold, fontSize = 13.sp)
             }
         }
     }
@@ -256,7 +256,7 @@ fun AlbumCard(album: AlbumItem, modifier: Modifier = Modifier, onClick: () -> Un
         Artwork(album.cover, Modifier.fillMaxWidth().height(138.dp), px = 360, corner = 18.dp)
         Spacer(Modifier.height(8.dp))
         Text(album.name, color = N.text, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text("${album.artist} • ${album.tracks.size}", color = N.muted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text("${album.artist} • ${Lang.num(album.tracks.size)}", color = N.muted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -266,7 +266,7 @@ fun AlbumCard(album: AlbumItem, modifier: Modifier = Modifier, onClick: () -> Un
 fun LibraryScreen(states: ListStates, sub: Int, onSub: (Int) -> Unit) {
     val vm = LocalVm.current
     val ui = LocalUi.current
-    val labels = listOf("Songs", "Albums", "Artists", "Folders")
+    val labels = listOf(t("Songs"), t("Albums"), t("Artists"), t("Folders"))
     Column(Modifier.fillMaxSize()) {
         ScreenTitle("Library")
         Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -320,7 +320,7 @@ private fun SongsTab(state: LazyListState) {
         ShuffleRow(onShuffle = { vm.playShuffled(songs) }, subtitle = "${songCount(songs.size)} • ${SortKey.entries[vm.sortKey].label}", modifier = Modifier.padding(end = 2.dp)) {
             var open by remember { mutableStateOf(false) }
             Box {
-                IconButton(onClick = { open = true }) { Icon(Icons.Rounded.Sort, "Sort", tint = N.accent) }
+                IconButton(onClick = { open = true }) { Icon(Icons.Rounded.Sort, t("Sort"), tint = N.accent) }
                 DropdownMenu(open, { open = false }, containerColor = N.panel2) {
                     SortKey.entries.forEachIndexed { i, k ->
                         DropdownMenuItem(
@@ -412,7 +412,7 @@ private fun AlbumsTab(state: LazyGridState) {
                 labels.forEachIndexed { i, l -> NoirChip(l, order == i, { order = i }) }
                 Spacer(Modifier.weight(1f))
                 IconButton(onClick = { asList = !asList }, modifier = Modifier.size(36.dp)) {
-                    Icon(if (asList) Icons.Rounded.GridView else Icons.Rounded.ViewList, if (asList) "Grid view" else "List view", tint = N.accent)
+                    Icon(if (asList) Icons.Rounded.GridView else Icons.Rounded.ViewList, t(if (asList) "Grid view" else "List view"), tint = N.accent)
                 }
             }
         }
@@ -441,7 +441,7 @@ private fun ArtistsTab(state: LazyListState) {
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
                     Text(a.name, color = N.text, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text("${a.tracks.size} songs • ${a.albumCount} albums", color = N.muted, fontSize = 12.sp)
+                    Text(tf("%s songs • %s albums", a.tracks.size, a.albumCount), color = N.muted, fontSize = 12.sp)
                 }
             }
         }
@@ -460,9 +460,9 @@ private fun FoldersTab(state: LazyListState) {
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
                     Text(f.name, color = N.text, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text("${f.tracks.size} songs • ${f.path}", color = N.muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(tf("%s songs • %s", f.tracks.size, f.path), color = N.muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                IconButton(onClick = { vm.hideFolder(f.path) }) { Icon(Icons.Rounded.VisibilityOff, "Hide folder", tint = N.muted) }
+                IconButton(onClick = { vm.hideFolder(f.path) }) { Icon(Icons.Rounded.VisibilityOff, t("Hide folder"), tint = N.muted) }
             }
         }
     }
@@ -478,7 +478,7 @@ private fun PlaylistsTab(state: LazyListState) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 4.dp).clip(RoundedCornerShape(16.dp)).background(N.panel).bounceClick { create = true }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(40.dp).clip(CircleShape).background(N.accent), contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Add, null, tint = N.onAccent) }
                 Spacer(Modifier.width(12.dp))
-                Text("New playlist", color = N.text, fontWeight = FontWeight.SemiBold)
+                Text(t("New playlist"), color = N.text, fontWeight = FontWeight.SemiBold)
             }
         }
         if (vm.playlists.isEmpty()) item { EmptyState(icon = Icons.Rounded.QueueMusic, title = "No playlists yet", subtitle = "Create one here, or choose Add to playlist from any song's menu.") }
@@ -508,11 +508,11 @@ fun RouteScreen(route: Route) {
     when (route) {
         is Route.Album -> {
             val a = vm.albums.firstOrNull { it.id == route.id }
-            if (a == null) MissingScreen("Album") else CollectionScreen(a.name, "${a.artist} • ${a.tracks.size} songs • ${formatTime(a.tracks.sumOf { it.duration })}", a.tracks, a.cover, showIndex = true)
+            if (a == null) MissingScreen("Album") else CollectionScreen(a.name, tf("%s • %s songs • %s", a.artist, a.tracks.size, formatTime(a.tracks.sumOf { it.duration })), a.tracks, a.cover, showIndex = true)
         }
         is Route.Artist -> {
             val a = vm.artists.firstOrNull { it.name == route.name }
-            if (a == null) MissingScreen("Artist") else CollectionScreen(a.name, "${a.tracks.size} songs • ${a.albumCount} albums", a.tracks, a.tracks.first(), round = true, headerExtra = {
+            if (a == null) MissingScreen("Artist") else CollectionScreen(a.name, tf("%s songs • %s albums", a.tracks.size, a.albumCount), a.tracks, a.tracks.first(), round = true, headerExtra = {
                 val albs = vm.albums.filter { al -> al.tracks.any { it.artist == a.name } }
                 if (albs.size > 1) {
                     SectionHeader("Albums")
@@ -524,12 +524,13 @@ fun RouteScreen(route: Route) {
         }
         is Route.Folder -> {
             val f = vm.folders.firstOrNull { it.path == route.path }
-            if (f == null) MissingScreen("Folder") else CollectionScreen(f.name, "${f.tracks.size} songs • ${f.path}", f.tracks, f.tracks.first())
+            if (f == null) MissingScreen("Folder") else CollectionScreen(f.name, tf("%s songs • %s", f.tracks.size, f.path), f.tracks, f.tracks.first())
         }
-        Route.Favorites -> CollectionScreen("Favorites", songCount(vm.favoriteTracks.size), vm.favoriteTracks, vm.favoriteTracks.firstOrNull(), emptyText = "Tap the heart on any song to add it here.")
-        Route.Recent -> CollectionScreen("Recently played", songCount(vm.recentTracks.size), vm.recentTracks, vm.recentTracks.firstOrNull(), emptyText = "Songs you play will show up here.")
-        Route.MostPlayed -> CollectionScreen("Most played", songCount(vm.mostPlayed.size), vm.mostPlayed, vm.mostPlayed.firstOrNull(), emptyText = "Play some songs to build this list.")
+        Route.Favorites -> CollectionScreen(t("Favorites"), songCount(vm.favoriteTracks.size), vm.favoriteTracks, vm.favoriteTracks.firstOrNull(), emptyText = "Tap the heart on any song to add it here.")
+        Route.Recent -> CollectionScreen(t("Recently played"), songCount(vm.recentTracks.size), vm.recentTracks, vm.recentTracks.firstOrNull(), emptyText = "Songs you play will show up here.")
+        Route.MostPlayed -> CollectionScreen(t("Most played"), songCount(vm.mostPlayed.size), vm.mostPlayed, vm.mostPlayed.firstOrNull(), emptyText = "Play some songs to build this list.")
         Route.Equalizer -> EqualizerScreen(onBack = ui.back)
+        Route.About -> AboutScreen(onBack = ui.back)
         Route.Playlists -> Column(Modifier.fillMaxSize()) { TopBar("Playlists", ui.back); PlaylistsTab(rememberLazyListState()) }
         is Route.Playlist -> PlaylistScreen(route.name)
     }
@@ -540,7 +541,7 @@ private fun MissingScreen(what: String) {
     val ui = LocalUi.current
     Column(Modifier.fillMaxSize()) {
         TopBar("", ui.back)
-        EmptyState(title = "$what not found", subtitle = "It may have been removed from the device.", actionLabel = "Go back", onAction = ui.back)
+        EmptyState(title = tf("%s not found", t(what)), subtitle = "It may have been removed from the device.", actionLabel = "Go back", onAction = ui.back)
     }
 }
 
@@ -556,18 +557,18 @@ private fun PlaylistScreen(name: String) {
         title = name, subtitle = songCount(tracks.size), tracks = tracks, cover = tracks.firstOrNull(),
         emptyText = "Add songs from the ⋮ menu on any track.", showIndex = true,
         actions = {
-            IconButton(onClick = { rename = true }) { Icon(Icons.Rounded.Edit, "Rename", tint = N.text) }
-            IconButton(onClick = { delete = true }) { Icon(Icons.Rounded.Delete, "Delete playlist", tint = N.text) }
+            IconButton(onClick = { rename = true }) { Icon(Icons.Rounded.Edit, t("Rename"), tint = N.text) }
+            IconButton(onClick = { delete = true }) { Icon(Icons.Rounded.Delete, t("Delete playlist"), tint = N.text) }
         },
-        trailing = { t -> { IconButton(onClick = { vm.removeFromPlaylist(name, t.id) }) { Icon(Icons.Rounded.Close, "Remove from playlist", tint = N.muted) } } }
+        trailing = { t -> { IconButton(onClick = { vm.removeFromPlaylist(name, t.id) }) { Icon(Icons.Rounded.Close, tr("Remove from playlist"), tint = N.muted) } } }
     )
     if (rename) TextInputDialog("Rename playlist", name, "Save", "Playlist name", { vm.renamePlaylist(name, it) }, { rename = false })
     if (delete) AlertDialog(
         onDismissRequest = { delete = false }, containerColor = N.panel2,
-        title = { Text("Delete playlist?", color = N.text) },
-        text = { Text("\"$name\" will be removed. Your songs are not deleted.", color = N.muted) },
-        confirmButton = { TextButton(onClick = { vm.deletePlaylist(name); delete = false; ui.back() }) { Text("Delete", color = N.accent) } },
-        dismissButton = { TextButton(onClick = { delete = false }) { Text("Cancel", color = N.muted) } }
+        title = { Text(t("Delete playlist?"), color = N.text) },
+        text = { Text(tf("\"%s\" will be removed. Your songs are not deleted.", name), color = N.muted) },
+        confirmButton = { TextButton(onClick = { vm.deletePlaylist(name); delete = false; ui.back() }) { Text(t("Delete"), color = N.accent) } },
+        dismissButton = { TextButton(onClick = { delete = false }) { Text(t("Cancel"), color = N.muted) } }
     )
 }
 
@@ -588,7 +589,7 @@ fun CollectionScreen(
     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(colorStops = arrayOf(0f to tint, .5f to Color.Transparent)))) {
     Column(Modifier.fillMaxSize()) {
         TopBar("", ui.back) {
-            if (tracks.isNotEmpty()) IconButton(onClick = { ui.addToPlaylist(tracks) }) { Icon(Icons.Rounded.QueueMusic, "Add all to playlist", tint = N.text) }
+            if (tracks.isNotEmpty()) IconButton(onClick = { ui.addToPlaylist(tracks) }) { Icon(Icons.Rounded.QueueMusic, t("Add all to playlist"), tint = N.text) }
             actions()
         }
         LazyColumn(flingBehavior = rememberSmoothFling(), contentPadding = PaddingValues(bottom = 16.dp)) {
@@ -620,14 +621,14 @@ fun TextInputDialog(title: String, initial: String, confirm: String, label: Stri
     var error by remember { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onDismiss, containerColor = N.panel2,
-        title = { Text(title, color = N.text) },
+        title = { Text(t(title), color = N.text) },
         text = {
             OutlinedTextField(
-                text, { text = it; error = false }, label = { Text(label) }, singleLine = true, isError = error,
-                supportingText = { if (error) Text("Enter a unique name") }, shape = RoundedCornerShape(14.dp)
+                text, { text = it; error = false }, label = { Text(t(label)) }, singleLine = true, isError = error,
+                supportingText = { if (error) Text(t("Enter a unique name")) }, shape = RoundedCornerShape(14.dp)
             )
         },
-        confirmButton = { TextButton(onClick = { if (onConfirm(text)) onDismiss() else error = true }) { Text(confirm, color = N.accent, fontWeight = FontWeight.Bold) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel", color = N.muted) } }
+        confirmButton = { TextButton(onClick = { if (onConfirm(text)) onDismiss() else error = true }) { Text(t(confirm), color = N.accent, fontWeight = FontWeight.Bold) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(t("Cancel"), color = N.muted) } }
     )
 }

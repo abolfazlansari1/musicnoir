@@ -85,7 +85,7 @@ private fun MenuItem(icon: ImageVector, label: String, tint: Color = N.text, onC
     Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 22.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(icon, null, tint = if (tint == N.text) N.accent else tint, modifier = Modifier.size(22.dp))
         Spacer(Modifier.width(18.dp))
-        Text(label, color = tint, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+        Text(t(label), color = tint, fontSize = 15.sp, fontWeight = FontWeight.Medium)
     }
 }
 
@@ -120,7 +120,7 @@ fun TrackMenuSheet(track: MusicTrack, onDismiss: () -> Unit, onInfo: () -> Unit,
                     putExtra(Intent.EXTRA_STREAM, track.uri)
                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 }
-                runCatching { ctx.startActivity(Intent.createChooser(send, "Share song").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                runCatching { ctx.startActivity(Intent.createChooser(send, t("Share song")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
                 onDismiss()
             }
             MenuItem(Icons.Rounded.Info, "Details") { onDismiss(); onInfo() }
@@ -134,22 +134,22 @@ fun TrackMenuSheet(track: MusicTrack, onDismiss: () -> Unit, onInfo: () -> Unit,
 fun InfoDialog(track: MusicTrack, onDismiss: () -> Unit) {
     val rows = listOf(
         "Title" to track.title, "Artist" to track.artist, "Album" to track.album,
-        "Year" to (if (track.year > 0) track.year.toString() else "-"),
+        "Year" to (if (track.year > 0) Lang.num(track.year) else "-"),
         "Duration" to formatTime(track.duration), "Format" to track.mime.ifBlank { "-" },
         "Size" to formatSize(track.size), "Folder" to track.folder,
-        "Added" to (if (track.dateAdded > 0) DateFormat.getDateInstance().format(Date(track.dateAdded * 1000)) else "-")
+        "Added" to (if (track.dateAdded > 0) Lang.digits(DateFormat.getDateInstance().format(Date(track.dateAdded * 1000))) else "-")
     )
     AlertDialog(
         onDismissRequest = onDismiss, containerColor = N.panel2,
-        title = { Text("Details", color = N.text) },
+        title = { Text(t("Details"), color = N.text) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 rows.forEach { (k, v) ->
-                    Column { Text(k, color = N.muted, fontSize = 11.sp); Text(v, color = N.text, fontSize = 14.sp) }
+                    Column { Text(t(k), color = N.muted, fontSize = 11.sp); Text(v, color = N.text, fontSize = 14.sp) }
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Close", color = N.accent) } }
+        confirmButton = { TextButton(onClick = onDismiss) { Text(t("Close"), color = N.accent) } }
     )
 }
 
@@ -157,10 +157,10 @@ fun InfoDialog(track: MusicTrack, onDismiss: () -> Unit) {
 fun DeleteDialog(track: MusicTrack, onConfirm: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss, containerColor = N.panel2,
-        title = { Text("Delete song?", color = N.text) },
-        text = { Text("\"${track.title}\" will be permanently deleted from this device.", color = N.muted) },
-        confirmButton = { TextButton(onClick = { onConfirm(); onDismiss() }) { Text("Delete", color = Color(0xFFFF6B6B), fontWeight = FontWeight.Bold) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel", color = N.muted) } }
+        title = { Text(t("Delete song?"), color = N.text) },
+        text = { Text(tf("\"%s\" will be permanently deleted from this device.", track.title), color = N.muted) },
+        confirmButton = { TextButton(onClick = { onConfirm(); onDismiss() }) { Text(t("Delete"), color = Color(0xFFFF6B6B), fontWeight = FontWeight.Bold) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(t("Cancel"), color = N.muted) } }
     )
 }
 
@@ -174,24 +174,24 @@ fun PlaylistPicker(tracks: List<MusicTrack>, onDismiss: () -> Unit) {
     }
     AlertDialog(
         onDismissRequest = onDismiss, containerColor = N.panel2,
-        title = { Text(if (tracks.size == 1) "Add to playlist" else "Add ${tracks.size} songs to playlist", color = N.text) },
+        title = { Text(if (tracks.size == 1) t("Add to playlist") else tf("Add %s songs to playlist", tracks.size), color = N.text) },
         text = {
             LazyColumn(Modifier.heightIn(max = 320.dp), flingBehavior = rememberSmoothFling()) {
                 item {
                     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { create = true }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Rounded.Add, null, tint = N.accent); Spacer(Modifier.width(12.dp)); Text("New playlist", color = N.accent, fontWeight = FontWeight.Bold)
+                        Icon(Icons.Rounded.Add, null, tint = N.accent); Spacer(Modifier.width(12.dp)); Text(t("New playlist"), color = N.accent, fontWeight = FontWeight.Bold)
                     }
                 }
                 items(vm.playlists.keys.toList(), key = { it }) { name ->
                     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { vm.addToPlaylist(name, tracks); onDismiss() }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Rounded.QueueMusic, null, tint = N.muted); Spacer(Modifier.width(12.dp))
                         Text(name, color = N.text, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text("${vm.playlists[name]?.size ?: 0}", color = N.muted, fontSize = 12.sp)
+                        Text(Lang.num(vm.playlists[name]?.size ?: 0), color = N.muted, fontSize = 12.sp)
                     }
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Cancel", color = N.muted) } }
+        confirmButton = { TextButton(onClick = onDismiss) { Text(t("Cancel"), color = N.muted) } }
     )
 }
 
@@ -207,11 +207,11 @@ fun QueueSheet(onDismiss: () -> Unit) {
         Column(Modifier.fillMaxWidth().fillMaxHeight(.85f).navigationBarsPadding()) {
             Row(Modifier.fillMaxWidth().padding(start = 22.dp, end = 10.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("Queue", color = N.text, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+                    Text(t("Queue"), color = N.text, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
                     Text(songCount(vm.queue.size), color = N.muted, fontSize = 12.sp)
                 }
-                TextButton(onClick = { saving = true }, enabled = vm.queue.isNotEmpty()) { Text("Save", color = if (vm.queue.isNotEmpty()) N.accent else N.muted) }
-                TextButton(onClick = { vm.clearUpcoming() }, enabled = vm.queueIndex < vm.queue.lastIndex) { Text("Clear upcoming", color = if (vm.queueIndex < vm.queue.lastIndex) N.accent else N.muted) }
+                TextButton(onClick = { saving = true }, enabled = vm.queue.isNotEmpty()) { Text(t("Save"), color = if (vm.queue.isNotEmpty()) N.accent else N.muted) }
+                TextButton(onClick = { vm.clearUpcoming() }, enabled = vm.queueIndex < vm.queue.lastIndex) { Text(t("Clear upcoming"), color = if (vm.queueIndex < vm.queue.lastIndex) N.accent else N.muted) }
             }
             if (vm.queue.isEmpty()) {
                 EmptyState(icon = Icons.Rounded.QueueMusic, title = "Queue is empty", subtitle = "Play a song or add some with Add to queue.")
@@ -230,7 +230,7 @@ fun QueueSheet(onDismiss: () -> Unit) {
                         selectable = false,
                         trailing = {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                IconButton(onClick = { vm.removeFromQueue(i) }, modifier = Modifier.size(34.dp)) { Icon(Icons.Rounded.Close, "Remove", tint = N.muted, modifier = Modifier.size(18.dp)) }
+                                IconButton(onClick = { vm.removeFromQueue(i) }, modifier = Modifier.size(34.dp)) { Icon(Icons.Rounded.Close, tr("Remove"), tint = N.muted, modifier = Modifier.size(18.dp)) }
                                 Box(
                                     Modifier.size(40.dp).pointerInput(i, lastIndex) {
                                         detectDragGestures(
@@ -246,7 +246,7 @@ fun QueueSheet(onDismiss: () -> Unit) {
                                         )
                                     },
                                     contentAlignment = Alignment.Center
-                                ) { Icon(Icons.Rounded.DragHandle, "Drag to reorder", tint = N.muted, modifier = Modifier.size(22.dp)) }
+                                ) { Icon(Icons.Rounded.DragHandle, tr("Drag to reorder"), tint = N.muted, modifier = Modifier.size(22.dp)) }
                             }
                         }
                     )
@@ -265,19 +265,19 @@ fun SleepSheet(onDismiss: () -> Unit) {
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet, containerColor = N.panel) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 22.dp).navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Sleep timer", color = N.text, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+            Text(t("Sleep timer"), color = N.text, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
             Text(
-                when { endOfTrack -> "Playback stops after this song"; remaining > 0 -> "Playback stops in ${formatTime(remaining * 1000L)}"; else -> "Choose when playback should stop" },
+                when { endOfTrack -> t("Playback stops after this song"); remaining > 0 -> tf("Playback stops in %s", formatTime(remaining * 1000L)); else -> t("Choose when playback should stop") },
                 color = if (remaining > 0 || endOfTrack) N.accent else N.muted, fontSize = 13.sp
             )
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(5, 10, 15, 30, 45, 60, 90).forEach { m ->
-                    NoirChip("$m min", remaining in (m * 60 - 59)..(m * 60), { SleepTimer.startMinutes(m); onDismiss() })
+                    NoirChip(tf("%s min", m), remaining in (m * 60 - 59)..(m * 60), { SleepTimer.startMinutes(m); onDismiss() })
                 }
                 NoirChip("End of song", endOfTrack, { SleepTimer.startEndOfTrack(); onDismiss() })
             }
             if (remaining > 0 || endOfTrack) {
-                TextButton(onClick = { SleepTimer.cancel(); onDismiss() }) { Text("Turn off timer", color = N.accent, fontWeight = FontWeight.Bold) }
+                TextButton(onClick = { SleepTimer.cancel(); onDismiss() }) { Text(t("Turn off timer"), color = N.accent, fontWeight = FontWeight.Bold) }
             }
             Spacer(Modifier.height(16.dp))
         }
@@ -290,16 +290,16 @@ fun SpeedDialog(onDismiss: () -> Unit) {
     val colors = SliderDefaults.colors(thumbColor = N.accent, activeTrackColor = N.accent, inactiveTrackColor = N.panel)
     AlertDialog(
         onDismissRequest = onDismiss, containerColor = N.panel2,
-        title = { Text("Speed and pitch", color = N.text) },
+        title = { Text(t("Speed and pitch"), color = N.text) },
         text = {
             Column {
-                Text("Speed  ${"%.2f".format(Locale.US, vm.speed)}x", color = N.text, fontWeight = FontWeight.SemiBold)
+                Text(t("Speed") + "  " + Lang.dec(vm.speed, 2) + "×", color = N.text, fontWeight = FontWeight.SemiBold)
                 Slider(vm.speed, { vm.setSpeedPitch(Math.round(it * 20) / 20f, vm.pitch) }, valueRange = 0.5f..2f, steps = 29, colors = colors)
-                Text("Pitch  ${"%.2f".format(Locale.US, vm.pitch)}x", color = N.text, fontWeight = FontWeight.SemiBold)
+                Text(t("Pitch") + "  " + Lang.dec(vm.pitch, 2) + "×", color = N.text, fontWeight = FontWeight.SemiBold)
                 Slider(vm.pitch, { vm.setSpeedPitch(vm.speed, Math.round(it * 20) / 20f) }, valueRange = 0.5f..2f, steps = 29, colors = colors)
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Done", color = N.accent, fontWeight = FontWeight.Bold) } },
-        dismissButton = { TextButton(onClick = { vm.setSpeedPitch(1f, 1f) }) { Text("Reset", color = N.muted) } }
+        confirmButton = { TextButton(onClick = onDismiss) { Text(t("Done"), color = N.accent, fontWeight = FontWeight.Bold) } },
+        dismissButton = { TextButton(onClick = { vm.setSpeedPitch(1f, 1f) }) { Text(t("Reset"), color = N.muted) } }
     )
 }

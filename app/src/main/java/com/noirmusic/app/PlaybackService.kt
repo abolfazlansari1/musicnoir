@@ -44,6 +44,7 @@ class PlaybackService : MediaSessionService() {
     private val prefListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         if (key == Store.K_SKIP) player?.skipSilenceEnabled = store.skipSilence
         if (key == "favorites") refreshLayout()
+        if (key == "language") { Lang.set(store.language); refreshLayout() }
     }
 
     private val cmdFav = SessionCommand("noir.fav", Bundle.EMPTY)
@@ -54,11 +55,11 @@ class PlaybackService : MediaSessionService() {
         val id = p.currentMediaItem?.mediaId?.toLongOrNull()
         val fav = id != null && id in store.favorites
         val fb = CommandButton.Builder(CommandButton.ICON_UNDEFINED).setCustomIconResId(if (fav) R.drawable.ic_nt_heart else R.drawable.ic_nt_heart_outline)
-            .setDisplayName(if (fav) "Remove from favorites" else "Add to favorites").setSessionCommand(cmdFav).build()
+            .setDisplayName(if (fav) tr("Remove from favorites") else tr("Add to favorites")).setSessionCommand(cmdFav).build()
         val (icon, name) = when {
-            p.shuffleModeEnabled -> R.drawable.ic_nt_shuffle to "Shuffle"
-            p.repeatMode == Player.REPEAT_MODE_ONE -> R.drawable.ic_nt_repeat_one to "Repeat one"
-            else -> R.drawable.ic_nt_repeat to "Repeat all"
+            p.shuffleModeEnabled -> R.drawable.ic_nt_shuffle to tr("Shuffle")
+            p.repeatMode == Player.REPEAT_MODE_ONE -> R.drawable.ic_nt_repeat_one to tr("Repeat one")
+            else -> R.drawable.ic_nt_repeat to tr("Repeat all")
         }
         val mb = CommandButton.Builder(CommandButton.ICON_UNDEFINED).setCustomIconResId(icon).setDisplayName(name).setSessionCommand(cmdMode).build()
         return listOf(mb, fb)
@@ -99,6 +100,7 @@ class PlaybackService : MediaSessionService() {
     override fun onCreate() {
         super.onCreate()
         store = Store(this)
+        Lang.init(this)
         val exo = ExoPlayer.Builder(this)
             .setAudioAttributes(
                 AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(), true
