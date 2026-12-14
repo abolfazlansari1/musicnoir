@@ -56,8 +56,14 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     var loading by mutableStateOf(true); private set
     var permissionGranted by mutableStateOf(false); private set
     var searchIndex by mutableStateOf<Map<Long, String>>(emptyMap()); private set
+    private var rawTracks: List<MusicTrack> = emptyList()
     private val known = HashMap<Long, MusicTrack>()
     private val byId by derivedStateOf { tracks.associateBy { it.id } }
+
+    // ---------- user edits (custom titles, covers, playlist covers) ----------
+    var titleOverrides by mutableStateOf(store.trackTitles); private set
+    var coverOverrides by mutableStateOf(store.trackCovers); private set
+    var playlistCovers by mutableStateOf(store.loadPlaylistCovers()); private set
 
     // ---------- settings ----------
     var accent by mutableIntStateOf(store.accent); private set
@@ -209,6 +215,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
                 runCatching { repo.loadAudio(minDurationSec * 1000L, includeNonMusic) }.getOrDefault(emptyList())
                     .filter { it.folder !in hiddenFolders }
             }
+            rawTracks = list
             applyLibrary(list)
             loading = false
             ArtCache.forgetMisses()
@@ -234,8 +241,10 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         reloadJob = viewModelScope.launch { delay(1500); loadLibrary(silent = true) }
     }
 
-    private suspend fun applyLibrary(list: List<MusicTrack>) {
+    private suspend fun applyLibrary(raw: List<MusicTrack>) {
+        val overrides = titleOverrides
         val grouped = withContext(Dispatchers.Default) {
+            val list = if (overrides.isEmpty()) raw else raw.map { t -> overrides[t.id]?.takeIf { it != t.title }?.let { t.copy(title = it) } ?: t }
             val al = list.groupBy { it.albumKey }.map { (id, ts) ->
                 val sorted = ts.sortedWith(compareBy({ it.trackNo }, { it.title.lowercase() }))
                 val artistNames = ts.map { it.artist }.distinct()
@@ -247,15 +256,14 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
             val fo = list.groupBy { it.folder }.map { (path, ts) ->
                 FolderItem(path, if (path == "Internal storage" || path == "External") tr(path) else path.substringAfterLast('/').ifBlank { path }, ts)
             }.sortedBy { it.name.lowercase() }
-            Triple(al, ar, fo)
+            val index = list.associate { it.id to normalize("${it.title} ${it.artist} ${it.album}") }
+            Triple(Triple(al, ar, fo), index, list)
         }
-        val index = withContext(Dispatchers.Default) {
-            list.associate { it.id to normalize("${it.title} ${it.artist} ${it.album}") }
-        }
+        val (groups, index, list) = grouped
         searchIndex = index
         tracks = list
         known.putAll(list.associateBy { it.id })
-        albums = grouped.first; artists = grouped.second; folders = grouped.third
+        albums = groups.first; artists = groups.second; folders = groups.third
     }
 
     // ---------- settings ----------
@@ -592,10 +600,21 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         if (n.isEmpty() || (!old.equals(n, true) && playlists.keys.any { it.equals(n, true) })) return false
         val ids = playlists[old] ?: return false
         savePlaylists((playlists - old) + (n to ids))
+        playlistCovers[old]?.let { fn ->
+            playlistCovers = (playlistCovers - old) + (n to fn)
+            store.savePlaylistCovers(playlistCovers)
+        }
         return true
     }
 
-    fun deletePlaylist(name: String) = savePlaylists(playlists - name)
+    fun deletePlaylist(name: String) {
+        savePlaylists(playlists - name)
+        playlistCovers[name]?.let { fn ->
+            playlistCovers = playlistCovers - name
+            store.savePlaylistCovers(playlistCovers)
+            CoverStore.delete(ctx, CoverStore.PLAYLIST_DIR, fn)
+        }
+    }
 
     fun addToPlaylist(name: String, list: List<MusicTrack>) {
         val cur = playlists[name] ?: return
@@ -613,6 +632,106 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     private fun savePlaylists(m: Map<String, List<Long>>) {
         playlists = m.toSortedMap(compareBy<String> { it.lowercase() })
         store.savePlaylists(playlists)
+    }
+
+    // ---------- playlist covers ----------
+    fun playlistCoverPath(name: String): String? =
+        playlistCovers[name]?.let { fn -> CoverStore.file(ctx, CoverStore.PLAYLIST_DIR, fn).takeIf { it.exists() }?.absolutePath }
+
+    fun setPlaylistCover(name: String, uri: Uri) {
+        viewModelScope.launch {
+            val fn = "pl_${System.nanoTime()}.jpg"
+            val ok = withContext(Dispatchers.IO) { CoverStore.saveSquare(ctx, uri, CoverStore.PLAYLIST_DIR, fn) }
+            if (!ok) { showToast(tr("Could not load that image")); return@launch }
+            val old = playlistCovers[name]
+            playlistCovers = playlistCovers + (name to fn)
+            store.savePlaylistCovers(playlistCovers)
+            if (old != null) CoverStore.delete(ctx, CoverStore.PLAYLIST_DIR, old)
+            showToast(tr("Playlist cover updated"))
+        }
+    }
+
+    fun removePlaylistCover(name: String) {
+        val old = playlistCovers[name] ?: return
+        playlistCovers = playlistCovers - name
+        store.savePlaylistCovers(playlistCovers)
+        CoverStore.delete(ctx, CoverStore.PLAYLIST_DIR, old)
+        showToast(tr("Playlist cover removed"))
+    }
+
+    // ---------- song title and cover edits ----------
+    fun hasCustomCover(id: Long): Boolean = id in coverOverrides
+
+    fun renameTrack(t: MusicTrack, newTitle: String): Boolean {
+        val n = newTitle.trim()
+        if (n.isEmpty()) return false
+        val original = rawTracks.firstOrNull { it.id == t.id }?.title ?: t.title
+        val map = titleOverrides.toMutableMap()
+        if (n == original) map.remove(t.id) else map[t.id] = n
+        titleOverrides = map
+        store.trackTitles = map
+        viewModelScope.launch {
+            if (rawTracks.isNotEmpty()) applyLibrary(rawTracks)
+            known[t.id]?.let { refreshTrackMeta(it) }
+            showToast(tr("Title updated"))
+        }
+        return true
+    }
+
+    fun setTrackCover(t: MusicTrack, uri: Uri) {
+        viewModelScope.launch {
+            val ok = withContext(Dispatchers.IO) { CoverStore.saveSquare(ctx, uri, CoverStore.TRACK_DIR, "${t.id}.jpg") }
+            if (!ok) { showToast(tr("Could not load that image")); return@launch }
+            coverOverrides = coverOverrides + (t.id to "${t.id}.jpg")
+            store.trackCovers = coverOverrides
+            ArtCache.invalidate(ctx, t.id)
+            artFor = -1L
+            known[t.id]?.let { refreshTrackMeta(it) }
+            current?.let { if (it.id == t.id) updateArtColor(it) }
+            showToast(tr("Cover updated"))
+        }
+    }
+
+    fun removeTrackCover(t: MusicTrack) {
+        if (t.id !in coverOverrides) return
+        coverOverrides = coverOverrides - t.id
+        store.trackCovers = coverOverrides
+        CoverStore.delete(ctx, CoverStore.TRACK_DIR, "${t.id}.jpg")
+        ArtCache.invalidate(ctx, t.id)
+        artFor = -1L
+        known[t.id]?.let { refreshTrackMeta(it) }
+        current?.let { if (it.id == t.id) updateArtColor(it) }
+        showToast(tr("Cover removed"))
+    }
+
+    /** Replaces the player's media item with fresh metadata so the player, notification and queue show the edit. */
+    private fun refreshTrackMeta(t: MusicTrack) {
+        val c = controller ?: return
+        known[t.id] = t
+        val idx = (0 until c.mediaItemCount).firstOrNull { c.getMediaItemAt(it).mediaId == t.id.toString() }
+        if (idx == null) { syncQueue(); syncState(); return }
+        val isCurrent = idx == c.currentMediaItemIndex
+        val pos = if (isCurrent) c.currentPosition.coerceAtLeast(0) else 0L
+        val wasPlaying = c.playWhenReady
+        runCatching {
+            c.replaceMediaItem(idx, toItem(t))
+            if (isCurrent) {
+                if (pos > 0) c.seekTo(idx, pos)
+                if (wasPlaying) { c.prepare(); c.play() }
+            }
+        }
+        syncQueue(); syncState()
+    }
+
+    // ---------- artwork cache ----------
+    fun artworkCacheBytes(): Long = runCatching {
+        File(ctx.cacheDir, "art").walkTopDown().filter { it.isFile }.sumOf { it.length() }
+    }.getOrDefault(0L)
+
+    fun clearArtworkCache() {
+        ArtCache.clearAll()
+        runCatching { File(ctx.cacheDir, "art").deleteRecursively() }
+        showToast(tr("Artwork cache cleared"))
     }
 
     // ---------- delete ----------

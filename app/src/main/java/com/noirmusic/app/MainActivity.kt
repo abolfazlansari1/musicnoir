@@ -163,6 +163,7 @@ private fun NoirRoot(vm: PlayerViewModel) {
     var expanded by remember { mutableStateOf(false) }
     var menuTrack by remember { mutableStateOf<MusicTrack?>(null) }
     var infoTrack by remember { mutableStateOf<MusicTrack?>(null) }
+    var editTrack by remember { mutableStateOf<MusicTrack?>(null) }
     var deleteTrack by remember { mutableStateOf<MusicTrack?>(null) }
     var playlistTargets by remember { mutableStateOf<List<MusicTrack>?>(null) }
     var showQueue by remember { mutableStateOf(false) }
@@ -307,9 +308,10 @@ private fun NoirRoot(vm: PlayerViewModel) {
         }
         AnimatedVisibility(visible = !splashGone, enter = fadeIn(tween(1)), exit = fadeOut(tween(520)) + scaleOut(tween(520), targetScale = 1.08f)) { SplashOverlay() }
         menuTrack?.let { t ->
-            TrackMenuSheet(t, onDismiss = { menuTrack = null }, onInfo = { infoTrack = t }, onDelete = { deleteTrack = t })
+            TrackMenuSheet(t, onDismiss = { menuTrack = null }, onInfo = { infoTrack = t }, onDelete = { deleteTrack = t }, onEdit = { editTrack = t })
         }
         infoTrack?.let { InfoDialog(it) { infoTrack = null } }
+        editTrack?.let { EditTrackSheet(it) { editTrack = null } }
         deleteTrack?.let { t -> DeleteDialog(t, onConfirm = { vm.requestDelete(t) }, onDismiss = { deleteTrack = null }) }
         playlistTargets?.let { PlaylistPicker(it) { playlistTargets = null } }
         if (showQueue) QueueSheet { showQueue = false }

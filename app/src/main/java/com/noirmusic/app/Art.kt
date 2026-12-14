@@ -38,6 +38,7 @@ import androidx.palette.graphics.Palette
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
+import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 
 /** Artwork loading: system thumbnail (API 29+), embedded picture, then the legacy album-art provider. */
@@ -49,19 +50,50 @@ object ArtCache {
     }
     private val misses: MutableSet<String> = ConcurrentHashMap.newKeySet()
     private val colors = ConcurrentHashMap<Long, Int>()
+    private val fileColors = ConcurrentHashMap<String, Int>()
+
+    /** Bumped whenever a cover is changed or the cache is cleared, so composables reload their artwork. */
+    var version by mutableStateOf(0); private set
 
     fun key(id: Long, px: Int) = "$id:$px"
     fun peek(key: String): Bitmap? = cache.get(key)
     /** Lets previously missing artwork be retried after the library is rescanned. */
     fun forgetMisses() { misses.clear() }
 
+    /** A cover chosen by the user always replaces the embedded artwork of that song. */
+    fun overrideFile(ctx: Context, id: Long): File = File(File(ctx.filesDir, CoverStore.TRACK_DIR), "$id.jpg")
+
+    private fun decodeOverride(ctx: Context, id: Long): Bitmap? {
+        val f = overrideFile(ctx, id)
+        if (!f.exists() || f.length() == 0L) return null
+        return runCatching { BitmapFactory.decodeFile(f.absolutePath) }.getOrNull()
+    }
+
     suspend fun load(ctx: Context, id: Long, uri: Uri, artUri: Uri?, px: Int): Bitmap? = withContext(decoder) {
         val k = key(id, px)
         cache.get(k)?.let { return@withContext it }
+        decodeOverride(ctx, id)?.let { cache.put(k, it); return@withContext it }
         if (k in misses) return@withContext null
         val bmp = decodeSync(ctx, uri, artUri, px)
         if (bmp != null) cache.put(k, bmp) else misses.add(k)
         bmp
+    }
+
+    /** Drops every cached size and colour of a song after its cover changed. */
+    fun invalidate(ctx: Context, id: Long) {
+        runCatching {
+            cache.snapshot().keys.filter { it.startsWith("$id:") }.forEach { cache.remove(it) }
+            misses.removeAll { it.startsWith("$id:") }
+            colors.remove(id)
+            File(ctx.cacheDir, "art/$id.jpg").delete()
+        }
+        version++
+    }
+
+    /** Empties the in-memory artwork cache and the temporary JPEG folder. */
+    fun clearAll() {
+        runCatching { cache.evictAll(); misses.clear(); colors.clear(); fileColors.clear() }
+        version++
     }
 
     fun decodeSync(ctx: Context, uri: Uri, artUri: Uri?, px: Int): Bitmap? {
@@ -101,24 +133,38 @@ object ArtCache {
     suspend fun accentFor(ctx: Context, t: MusicTrack): Color? = withContext(Dispatchers.IO) {
         colors[t.id]?.let { return@withContext Color(it) }
         val b = load(ctx, t.id, t.uri, t.artworkUri, 128) ?: return@withContext null
+        val out = accentFrom(b) ?: return@withContext null
+        colors[t.id] = out
+        Color(out)
+    }
+
+    /** Accent colour for a cover photo saved on disk (playlist covers). */
+    suspend fun accentForFile(path: String): Color? = withContext(Dispatchers.IO) {
+        fileColors[path]?.let { return@withContext Color(it) }
+        val b = runCatching { BitmapFactory.decodeFile(path) }.getOrNull() ?: return@withContext null
+        val out = accentFrom(b) ?: return@withContext null
+        fileColors[path] = out
+        Color(out)
+    }
+
+    private fun accentFrom(b: Bitmap): Int? {
         val p = Palette.from(b).maximumColorCount(16).generate()
-        val rgb = listOf(p.getDarkVibrantColor(0), p.getVibrantColor(0), p.getDominantColor(0)).firstOrNull { it != 0 }
-            ?: return@withContext null
+        val rgb = listOf(p.getDarkVibrantColor(0), p.getVibrantColor(0), p.getDominantColor(0)).firstOrNull { it != 0 } ?: return null
         val hsv = FloatArray(3)
         android.graphics.Color.colorToHSV(rgb, hsv)
         hsv[1] = hsv[1].coerceAtMost(.75f)
         hsv[2] = hsv[2].coerceIn(.28f, .6f)
-        val out = android.graphics.Color.HSVToColor(hsv)
-        colors[t.id] = out
-        Color(out)
+        return android.graphics.Color.HSVToColor(hsv)
     }
 }
 
 @Composable
 fun Artwork(track: MusicTrack?, modifier: Modifier = Modifier, px: Int = 256, corner: Dp = 14.dp) {
     val ctx = LocalContext.current
-    val key = track?.let { ArtCache.key(it.id, px) }
-    var bmp by remember(key) { mutableStateOf(key?.let { ArtCache.peek(it) }) }
+    val rev = ArtCache.version
+    val baseKey = track?.let { ArtCache.key(it.id, px) }
+    val key = baseKey?.let { "$it@$rev" }
+    var bmp by remember(key) { mutableStateOf(baseKey?.let { ArtCache.peek(it) }) }
     LaunchedEffect(key) {
         if (track != null && bmp == null) bmp = ArtCache.load(ctx, track.id, track.uri, track.artworkUri, px)
     }

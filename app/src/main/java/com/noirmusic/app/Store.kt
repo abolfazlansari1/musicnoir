@@ -81,6 +81,29 @@ class Store(context: Context) {
     var fxVirt: Int get() = sp.getInt("fx_virt", 0); set(v) { sp.edit().putInt("fx_virt", v).apply() }
     var fxLoud: Int get() = sp.getInt("fx_loud", 0); set(v) { sp.edit().putInt("fx_loud", v).apply() }
 
+    // user edits: playlist covers, custom song titles and custom song covers
+    fun loadPlaylistCovers(): Map<String, String> = jsonMap("playlist_covers")
+    fun savePlaylistCovers(m: Map<String, String>) = putJsonMap("playlist_covers", m)
+
+    var trackTitles: Map<Long, String>
+        get() = jsonMap("track_titles").mapNotNull { (k, v) -> k.toLongOrNull()?.let { it to v } }.toMap()
+        set(v) = putJsonMap("track_titles", v.mapKeys { it.key.toString() })
+
+    var trackCovers: Map<Long, String>
+        get() = jsonMap("track_covers").mapNotNull { (k, v) -> k.toLongOrNull()?.let { it to v } }.toMap()
+        set(v) = putJsonMap("track_covers", v.mapKeys { it.key.toString() })
+
+    private fun jsonMap(key: String): Map<String, String> {
+        val o = runCatching { JSONObject(sp.getString(key, "{}") ?: "{}") }.getOrDefault(JSONObject())
+        return o.keys().asSequence().associateWith { o.optString(it) }.filterValues { it.isNotBlank() }
+    }
+
+    private fun putJsonMap(key: String, m: Map<String, String>) {
+        val o = JSONObject()
+        m.forEach { (k, v) -> o.put(k, v) }
+        sp.edit().putString(key, o.toString()).apply()
+    }
+
     private fun idList(key: String): List<Long> =
         (sp.getString(key, "") ?: "").split(",").mapNotNull { it.toLongOrNull() }
 }

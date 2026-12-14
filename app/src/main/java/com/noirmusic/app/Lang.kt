@@ -236,5 +236,20 @@ val FaStrings: Map<String, String> = mapOf(
 
     // 3.18 redesign additions
     "%s songs • %s artists" to "%s آهنگ • %s هنرمند",
-    "Presets" to "پریست‌ها", "Equalizer curve" to "نمودار اکولایزر", "Enhancements" to "افزایش کیفیت صدا"
+    "Presets" to "پریست‌ها", "Equalizer curve" to "نمودار اکولایزر", "Enhancements" to "افزایش کیفیت صدا",
+
+    // 3.20 covers, editing, Myket and polish
+    "Your playlists" to "پلی‌لیست‌های شما", "Browse" to "مرور", "Group your favourite songs" to "آهنگ‌های محبوبت را دسته‌بندی کن",
+    "Change cover" to "تغییر کاور", "Remove cover" to "حذف کاور", "Choose cover" to "انتخاب کاور",
+    "Edit title & cover" to "ویرایش نام و کاور", "Title and cover" to "نام و کاور آهنگ", "Song title" to "نام آهنگ",
+    "The original file on your device is not modified." to "فایل اصلی روی دستگاه شما تغییر نمی‌کند.",
+    "Title updated" to "نام آهنگ تغییر کرد", "Cover updated" to "کاور آهنگ تغییر کرد", "Cover removed" to "کاور آهنگ حذف شد",
+    "Playlist cover updated" to "کاور پلی‌لیست تغییر کرد", "Playlist cover removed" to "کاور پلی‌لیست حذف شد",
+    "Could not load that image" to "خواندن این تصویر ممکن نشد",
+    "Myket" to "مایکت", "Rate on Myket" to "امتیاز به برنامه در مایکت", "Noir Music on Myket" to "نوار موزیک در مایکت",
+    "Available after the app is published on Myket" to "پس از انتشار برنامه در مایکت فعال می‌شود",
+    "Open the Myket page and rate Noir Music" to "باز کردن صفحه برنامه در مایکت و ثبت امتیاز",
+    "Open the app page in Myket" to "باز کردن صفحه برنامه در مایکت", "Coming soon" to "به‌زودی",
+    "Artwork cache" to "حافظه موقت کاورها", "Artwork cache cleared" to "حافظه موقت کاورها پاک شد",
+    "Share Noir Music" to "هم‌رسانی نوار موزیک", "Tell your friends about the app" to "برنامه را به دوستانتان معرفی کنید", "Share app" to "هم‌رسانی برنامه"
 )

@@ -15,17 +15,24 @@ import androidx.compose.material.icons.rounded.CloudUpload
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FolderOff
 import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.MusicOff
+import androidx.compose.material.icons.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.RocketLaunch
 import androidx.compose.material.icons.rounded.ScreenLockPortrait
 import androidx.compose.material.icons.rounded.SettingsBackupRestore
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.Subtitles
+import androidx.compose.material.icons.rounded.TrendingUp
 import androidx.compose.material.icons.rounded.Vibration
 import androidx.compose.material.icons.rounded.VolumeOff
 import androidx.compose.ui.graphics.Brush
@@ -40,6 +47,8 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -144,36 +153,62 @@ fun SearchScreen(state: LazyListState) {
         SearchField(query, { query = it }, { query = "" }, { keyboard?.hide(); vm.addSearch(query) })
         Spacer(Modifier.height(10.dp))
         when {
-            q.isEmpty() && vm.searchHistory.isEmpty() -> EmptyState(icon = Icons.Rounded.Search, title = "Search your library", subtitle = "Type a song, artist or album name. Persian and Arabic letters match each other.")
-            q.isEmpty() -> Column(
-                Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 4.dp).noirPanel(RoundedCornerShape(24.dp)).padding(16.dp)
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Eyebrow("Recent searches", color = N.muted)
-                    Spacer(Modifier.weight(1f))
-                    Text(
-                        t("Clear"), color = N.accent, fontSize = 12.sp, fontWeight = FontWeight.Bold,
-                        modifier = Modifier.clip(RoundedCornerShape(50)).clickable { vm.clearSearchHistory() }.padding(horizontal = 10.dp, vertical = 5.dp)
-                    )
+            q.isEmpty() -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                SectionHeader("Browse")
+                Column(Modifier.padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        QuickAction("Favorites", songCount(vm.favoriteTracks.size), Icons.Rounded.Favorite, true, Modifier.weight(1f)) { ui.navigate(Route.Favorites) }
+                        QuickAction("Recently played", songCount(vm.recentTracks.size), Icons.Rounded.History, false, Modifier.weight(1f)) { ui.navigate(Route.Recent) }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        QuickAction("Most played", songCount(vm.mostPlayed.size), Icons.Rounded.TrendingUp, false, Modifier.weight(1f)) { ui.navigate(Route.MostPlayed) }
+                        QuickAction("Playlists", songCount(vm.playlists.size), Icons.Rounded.QueueMusic, false, Modifier.weight(1f)) { ui.navigate(Route.Playlists) }
+                    }
                 }
-                Spacer(Modifier.height(12.dp))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    vm.searchHistory.forEach { h ->
-                        Row(
-                            Modifier.clip(RoundedCornerShape(50)).background(N.panel2.copy(alpha = .7f))
-                                .border(1.dp, Color.White.copy(alpha = .08f), RoundedCornerShape(50)).clickable { query = h }
-                                .padding(start = 10.dp, end = 14.dp, top = 8.dp, bottom = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(Icons.Rounded.History, null, tint = N.accent, modifier = Modifier.size(15.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text(h, color = N.text, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Spacer(Modifier.height(18.dp))
+                if (vm.searchHistory.isNotEmpty()) {
+                    Column(
+                        Modifier.fillMaxWidth().padding(horizontal = 18.dp).noirPanel(RoundedCornerShape(24.dp)).padding(16.dp)
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Eyebrow("Recent searches", color = N.muted)
+                            Spacer(Modifier.weight(1f))
+                            Text(
+                                t("Clear"), color = N.accent, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                                modifier = Modifier.clip(RoundedCornerShape(50)).clickable { vm.clearSearchHistory() }.padding(horizontal = 10.dp, vertical = 5.dp)
+                            )
                         }
+                        Spacer(Modifier.height(12.dp))
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            vm.searchHistory.forEach { h ->
+                                Row(
+                                    Modifier.clip(RoundedCornerShape(50)).background(N.panel2.copy(alpha = .7f))
+                                        .border(1.dp, Color.White.copy(alpha = .08f), RoundedCornerShape(50)).clickable { query = h }
+                                        .padding(start = 10.dp, end = 14.dp, top = 8.dp, bottom = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(Icons.Rounded.History, null, tint = N.accent, modifier = Modifier.size(15.dp))
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(h, color = N.text, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Rounded.Search, null, tint = N.muted.copy(alpha = .7f), modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(t("Type a song, artist or album name. Persian and Arabic letters match each other."), color = N.muted, fontSize = 12.5.sp, lineHeight = 18.sp)
                     }
                 }
             }
             songs.isEmpty() && albums.isEmpty() && artists.isEmpty() -> EmptyState(icon = Icons.Rounded.Search, title = "No results", subtitle = tf("Nothing matches \"%s\".", query))
-            else -> LazyColumn(flingBehavior = rememberSmoothFling(), state = state, contentPadding = PaddingValues(bottom = 24.dp)) {
+            else -> Column(Modifier.fillMaxSize()) {
+                Text(
+                    tf("%s songs • %s albums • %s artists", songs.size, albums.size, artists.size),
+                    color = N.muted, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 22.dp, vertical = 2.dp)
+                )
+                LazyColumn(flingBehavior = rememberSmoothFling(), state = state, contentPadding = PaddingValues(bottom = 24.dp)) {
                 if (artists.isNotEmpty()) {
                     item { SectionHeader("Artists") }
                     item {
@@ -203,6 +238,7 @@ fun SearchScreen(state: LazyListState) {
                     itemsIndexed(songs, key = { _, t -> t.id }) { i, t ->
                         TrackRow(t, t.id == currentId, vm.isPlaying, { keyboard?.hide(); vm.addSearch(query); vm.play(songs, i, false) }, modifier = Modifier.staggerIn(i), scope = songs)
                     }
+                }
                 }
             }
         }
@@ -277,9 +313,10 @@ private fun RowIcon(icon: ImageVector) {
 }
 
 @Composable
-private fun SettingRow(title: String, subtitle: String? = null, icon: ImageVector? = null, onClick: (() -> Unit)? = null, trailing: @Composable () -> Unit = {}) {
+private fun SettingRow(title: String, subtitle: String? = null, icon: ImageVector? = null, onClick: (() -> Unit)? = null, enabled: Boolean = true, trailing: @Composable () -> Unit = {}) {
     Row(
-        Modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier).padding(horizontal = 16.dp, vertical = 11.dp),
+        Modifier.fillMaxWidth().then(if (onClick != null && enabled) Modifier.clickable(onClick = onClick) else Modifier)
+            .graphicsLayer { alpha = if (enabled) 1f else .42f }.padding(horizontal = 16.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (icon != null) { RowIcon(icon); Spacer(Modifier.width(12.dp)) }
@@ -298,6 +335,14 @@ private fun NoirSwitch(checked: Boolean, onChange: (Boolean) -> Unit) {
         checked, onChange,
         colors = SwitchDefaults.colors(checkedThumbColor = N.onAccent, checkedTrackColor = N.accent, uncheckedThumbColor = N.muted, uncheckedTrackColor = N.panel2, uncheckedBorderColor = Color(0xFF3A3047))
     )
+}
+
+@Composable
+private fun SoonChip() {
+    val pill = RoundedCornerShape(50)
+    Box(Modifier.clip(pill).background(N.panel2).border(1.dp, Color.White.copy(alpha = .08f), pill).padding(horizontal = 9.dp, vertical = 4.dp)) {
+        Text(t("Coming soon"), color = N.muted, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
+    }
 }
 
 /** A setting row that opens an inline drop-down panel with a springy chevron and a smooth expand/collapse. */
@@ -397,6 +442,7 @@ fun SettingsScreen(state: LazyListState) {
     val remaining by SleepTimer.remainingSec.collectAsState()
     val endOfTrack by SleepTimer.endOfTrack.collectAsState()
     var cleared by remember { mutableStateOf<String?>(null) }
+    var artBytes by remember { mutableStateOf(vm.artworkCacheBytes()) }
     var openPanel by rememberSaveable { mutableStateOf("") }
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri -> if (uri != null) vm.exportBackup(uri) }
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) vm.importBackup(uri) }
@@ -484,6 +530,12 @@ fun SettingsScreen(state: LazyListState) {
                 SettingRow("Restore from backup", "Merges favorites and playlists from a backup file", icon = Icons.Rounded.SettingsBackupRestore, onClick = { importLauncher.launch(arrayOf("*/*")) })
                 vm.notice?.let { Text(it, color = N.accent, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) }
                 SettingDivider()
+                SettingRow("Artwork cache", formatSize(artBytes), icon = Icons.Rounded.Image) {
+                    TextButton(onClick = { vm.clearArtworkCache(); artBytes = vm.artworkCacheBytes(); cleared = t("Artwork cache cleared") }) {
+                        Text(t("Clear"), color = N.accent, fontWeight = FontWeight.Bold)
+                    }
+                }
+                SettingDivider()
                 SettingRow("Clear play history", "Recently played and most played lists", icon = Icons.Rounded.History, onClick = { vm.clearHistory(); cleared = t("Play history cleared") })
                 SettingDivider()
                 SettingRow("Clear saved lyrics", "Downloaded lyrics are re-fetched when needed", icon = Icons.Rounded.DeleteSweep, onClick = { vm.clearLyricsCache(); cleared = t("Saved lyrics cleared") })
@@ -491,8 +543,26 @@ fun SettingsScreen(state: LazyListState) {
             }
         }
         item {
+            SettingsCard("Myket") {
+                val active = Myket.ENABLED
+                SettingRow(
+                    "Rate on Myket",
+                    if (active) "Open the Myket page and rate Noir Music" else "Available after the app is published on Myket",
+                    icon = Icons.Rounded.Star, onClick = { Myket.openRatePage(ctx) }, enabled = active
+                ) { if (active) Icon(Icons.Rounded.OpenInNew, null, tint = N.muted, modifier = Modifier.size(18.dp)) else SoonChip() }
+                SettingDivider()
+                SettingRow(
+                    "Noir Music on Myket",
+                    if (active) "Open the app page in Myket" else "Available after the app is published on Myket",
+                    icon = Icons.Rounded.OpenInNew, onClick = { Myket.openAppPage(ctx) }, enabled = active
+                ) { if (active) Icon(Icons.Rounded.ChevronRight, null, tint = N.muted, modifier = Modifier.mirrorRtl()) else SoonChip() }
+            }
+        }
+        item {
             SettingsCard("About") {
                 SettingRow("About Noir Music", tf("Version %s", Lang.digits(version)), icon = Icons.Rounded.Info, onClick = { ui.navigate(Route.About) }) { Icon(Icons.Rounded.ChevronRight, null, tint = N.muted, modifier = Modifier.mirrorRtl()) }
+                SettingDivider()
+                SettingRow("Share Noir Music", "Tell your friends about the app", icon = Icons.Rounded.Share, onClick = { Myket.shareApp(ctx) })
                 SettingDivider()
                 SettingRow("Lyrics", "Provided by LRCLIB (lrclib.net)", icon = Icons.Rounded.Subtitles)
             }

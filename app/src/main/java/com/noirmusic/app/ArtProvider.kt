@@ -31,15 +31,21 @@ class ArtProvider : ContentProvider() {
         val albumId = uri.getQueryParameter("a")?.toLongOrNull() ?: 0L
         val dir = File(ctx.cacheDir, "art").apply { mkdirs() }
         val file = File(dir, "$id.jpg")
-        if (!file.exists() || file.length() == 0L) {
-            val token = Binder.clearCallingIdentity()
-            try {
-                val trackUri = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, id)
-                val art = if (albumId > 0) ContentUris.withAppendedId(Uri.parse("content://media/external/audio/albumart"), albumId) else null
-                val bmp = ArtCache.decodeSync(ctx, trackUri, art, 512) ?: throw FileNotFoundException()
-                FileOutputStream(file).use { bmp.compress(Bitmap.CompressFormat.JPEG, 90, it) }
-            } finally {
-                Binder.restoreCallingIdentity(token)
+        val override = ArtCache.overrideFile(ctx, id)
+        val staleOverride = override.exists() && (!file.exists() || file.length() == 0L || override.lastModified() > file.lastModified())
+        if (!file.exists() || file.length() == 0L || staleOverride) {
+            if (override.exists() && override.length() > 0L) {
+                override.inputStream().use { input -> FileOutputStream(file).use { out -> input.copyTo(out) } }
+            } else {
+                val token = Binder.clearCallingIdentity()
+                try {
+                    val trackUri = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, id)
+                    val art = if (albumId > 0) ContentUris.withAppendedId(Uri.parse("content://media/external/audio/albumart"), albumId) else null
+                    val bmp = ArtCache.decodeSync(ctx, trackUri, art, 512) ?: throw FileNotFoundException()
+                    FileOutputStream(file).use { bmp.compress(Bitmap.CompressFormat.JPEG, 90, it) }
+                } finally {
+                    Binder.restoreCallingIdentity(token)
+                }
             }
         }
         return ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)

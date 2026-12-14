@@ -1,5 +1,8 @@
 package com.noirmusic.app
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -59,6 +62,7 @@ import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Shuffle
@@ -170,6 +174,22 @@ fun HomeScreen(state: LazyListState) {
                 }
             }
         }
+        if (vm.playlists.isNotEmpty()) {
+            item { SectionHeader("Your playlists", action = "See all") { ui.navigate(Route.Playlists) } }
+            item {
+                LazyRow(flingBehavior = rememberSmoothFling(), contentPadding = PaddingValues(horizontal = 18.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    items(vm.playlists.keys.toList(), key = { "pl$it" }) { name ->
+                        val list = vm.playlistTracks(name)
+                        Column(Modifier.width(136.dp).bounceClick { ui.navigate(Route.Playlist(name)) }) {
+                            PlaylistCover(name, list.firstOrNull(), Modifier.size(136.dp), px = 320, corner = 22.dp)
+                            Spacer(Modifier.height(9.dp))
+                            Text(name, color = N.text, fontWeight = FontWeight.SemiBold, fontSize = 13.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(songCount(list.size), color = N.muted, fontSize = 11.5.sp, maxLines = 1, modifier = Modifier.padding(top = 1.dp))
+                        }
+                    }
+                }
+            }
+        }
         if (vm.recentTracks.isNotEmpty()) {
             item { SectionHeader("Jump back in", action = "See all") { ui.navigate(Route.Recent) } }
             item {
@@ -241,6 +261,12 @@ private fun HeroCard() {
                     .bounceClick { if (isCurrent) vm.togglePlay() else vm.play(vm.recentTracks, 0, false) },
                 contentAlignment = Alignment.Center
             ) { PlayPauseIcon(isCurrent && vm.isPlaying, N.onAccent, Modifier.size(28.dp)) }
+        }
+        if (isCurrent && vm.duration > 0) {
+            val frac = (vm.position.toFloat() / vm.duration).coerceIn(0f, 1f)
+            Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(3.dp).background(Color.White.copy(alpha = .10f))) {
+                Box(Modifier.fillMaxHeight().fillMaxWidth(frac).background(Brush.horizontalGradient(listOf(N.accentSoft, N.accent))))
+            }
         }
     }
 }
@@ -506,14 +532,18 @@ private fun PlaylistsTab(state: LazyListState) {
     LazyColumn(flingBehavior = rememberSmoothFling(), state = state, contentPadding = PaddingValues(top = 4.dp, bottom = 20.dp)) {
         item {
             Row(
-                Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 6.dp).noirPanel(RoundedCornerShape(22.dp)).bounceClick { create = true }.padding(horizontal = 12.dp, vertical = 11.dp),
+                Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 6.dp).noirPanel(RoundedCornerShape(22.dp)).bounceClick { create = true }.padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Box(Modifier.size(38.dp).clip(CircleShape).background(Brush.linearGradient(listOf(N.accentSoft, N.accent))), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Rounded.Add, null, tint = N.onAccent, modifier = Modifier.size(20.dp))
+                Box(Modifier.size(42.dp).clip(CircleShape).background(Brush.linearGradient(listOf(N.accentSoft, N.accent))), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Rounded.Add, null, tint = N.onAccent, modifier = Modifier.size(22.dp))
                 }
                 Spacer(Modifier.width(12.dp))
-                Text(t("New playlist"), color = N.text, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                Column(Modifier.weight(1f)) {
+                    Text(t("New playlist"), color = N.text, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                    Text(t("Group your favourite songs"), color = N.muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 1.dp))
+                }
+                Icon(Icons.Rounded.ChevronRight, null, tint = N.muted.copy(alpha = .5f), modifier = Modifier.size(20.dp).mirrorRtl())
             }
         }
         if (vm.playlists.isEmpty()) item { EmptyState(icon = Icons.Rounded.QueueMusic, title = "No playlists yet", subtitle = "Create one here, or choose Add to playlist from any song's menu.") }
@@ -521,11 +551,7 @@ private fun PlaylistsTab(state: LazyListState) {
             val ids = vm.playlists[name].orEmpty()
             val cover = ids.firstNotNullOfOrNull { id -> vm.tracks.firstOrNull { it.id == id } }
             ListRow(name, songCount(ids.size), onClick = { ui.navigate(Route.Playlist(name)) }, leading = {
-                if (cover != null) Artwork(cover, Modifier.size(52.dp), px = 160, corner = 15.dp)
-                else Box(
-                    Modifier.size(52.dp).clip(RoundedCornerShape(16.dp)).background(N.panel2).border(1.dp, Color.White.copy(alpha = .07f), RoundedCornerShape(16.dp)),
-                    contentAlignment = Alignment.Center
-                ) { Icon(Icons.Rounded.QueueMusic, null, tint = N.accent, modifier = Modifier.size(24.dp)) }
+                PlaylistCover(name, cover, Modifier.size(52.dp), px = 160, corner = 15.dp)
             })
         }
     }
@@ -586,10 +612,19 @@ private fun PlaylistScreen(name: String) {
     val tracks = vm.playlistTracks(name)
     var rename by remember { mutableStateOf(false) }
     var delete by remember { mutableStateOf(false) }
+    val coverPath = vm.playlistCoverPath(name)
+    val pickCover = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) vm.setPlaylistCover(name, uri)
+    }
+    val launchPicker = { pickCover.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
     CollectionScreen(
         title = name, subtitle = songCount(tracks.size), tracks = tracks, cover = tracks.firstOrNull(),
+        coverPath = coverPath, onCoverClick = launchPicker,
+        onRemoveCover = if (coverPath != null) ({ vm.removePlaylistCover(name) }) else null,
         emptyText = "Add songs from the ⋮ menu on any track.", showIndex = true, eyebrow = "Playlist",
         actions = {
+            NoirIconButton(Icons.Rounded.PhotoCamera, "Change cover", launchPicker)
+            Spacer(Modifier.width(8.dp))
             NoirIconButton(Icons.Rounded.Edit, "Rename", { rename = true })
             Spacer(Modifier.width(8.dp))
             NoirIconButton(Icons.Rounded.Delete, "Delete playlist", { delete = true })
@@ -613,14 +648,20 @@ fun CollectionScreen(
     actions: @Composable () -> Unit = {},
     headerExtra: @Composable () -> Unit = {},
     trailing: ((MusicTrack) -> (@Composable () -> Unit))? = null,
-    eyebrow: String? = null
+    eyebrow: String? = null,
+    coverPath: String? = null,
+    onCoverClick: (() -> Unit)? = null,
+    onRemoveCover: (() -> Unit)? = null
 ) {
     val vm = LocalVm.current
     val ui = LocalUi.current
     val ctx = LocalContext.current
-    val accent by produceState<Color?>(null, cover?.id) { value = cover?.let { ArtCache.accentFor(ctx, it) } }
+    val accent by produceState<Color?>(null, cover?.id, coverPath) {
+        value = if (coverPath != null) ArtCache.accentForFile(coverPath) else cover?.let { ArtCache.accentFor(ctx, it) }
+    }
     val tint by animateColorAsState(accent ?: N.accent.copy(alpha = .5f), tween(600), label = "coltint")
     val currentId = vm.current?.id
+    val coverCorner = if (round) 98.dp else 28.dp
     Box(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to tint.copy(alpha = .44f), .36f to Color.Transparent)))
         Column(Modifier.fillMaxSize()) {
@@ -633,20 +674,33 @@ fun CollectionScreen(
                     Column(Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         Box(Modifier.size(226.dp), contentAlignment = Alignment.Center) {
                             Box(Modifier.size(226.dp).background(Brush.radialGradient(listOf(tint.copy(alpha = .6f), Color.Transparent)), CircleShape))
-                            Artwork(
-                                cover, Modifier.size(196.dp).shadow(26.dp, RoundedCornerShape(if (round) 98.dp else 28.dp), clip = false, ambientColor = tint, spotColor = tint),
-                                px = 520, corner = if (round) 98.dp else 28.dp
-                            )
+                            val coverMod = Modifier.size(196.dp).shadow(26.dp, RoundedCornerShape(coverCorner), clip = false, ambientColor = tint, spotColor = tint)
+                            Box(if (onCoverClick != null) coverMod.bounceClick(onClick = onCoverClick) else coverMod) {
+                                if (coverPath != null) CoverImage(coverPath, Modifier.fillMaxSize(), corner = coverCorner)
+                                else Artwork(cover, Modifier.fillMaxSize(), px = 520, corner = coverCorner)
+                                if (onCoverClick != null) {
+                                    Box(
+                                        Modifier.align(Alignment.BottomEnd).padding(12.dp).size(40.dp).clip(CircleShape)
+                                            .background(Color.Black.copy(alpha = .64f)).border(1.dp, Color.White.copy(alpha = .24f), CircleShape),
+                                        contentAlignment = Alignment.Center
+                                    ) { Icon(Icons.Rounded.PhotoCamera, t("Change cover"), tint = Color.White, modifier = Modifier.size(19.dp)) }
+                                }
+                            }
                         }
                         Spacer(Modifier.height(8.dp))
                         if (eyebrow != null) { Eyebrow(eyebrow, color = N.accentSoft); Spacer(Modifier.height(6.dp)) }
                         Text(title, color = N.text, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = ls(-.6f), maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
                         Text(subtitle, color = N.muted, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp))
-                        if (tracks.isNotEmpty()) {
+                        if (tracks.isNotEmpty() || onRemoveCover != null) {
                             Spacer(Modifier.height(16.dp))
                             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                PillButton("Play", { vm.play(tracks, 0, false) }, icon = Icons.Rounded.PlayArrow)
-                                PillButton("Shuffle", { vm.playShuffled(tracks) }, icon = Icons.Rounded.Shuffle, primary = false)
+                                if (tracks.isNotEmpty()) {
+                                    PillButton("Play", { vm.play(tracks, 0, false) }, icon = Icons.Rounded.PlayArrow)
+                                    PillButton("Shuffle", { vm.playShuffled(tracks) }, icon = Icons.Rounded.Shuffle, primary = false)
+                                }
+                                if (onRemoveCover != null) {
+                                    PillButton("Remove cover", onRemoveCover, icon = Icons.Rounded.Close, primary = false)
+                                }
                             }
                         }
                     }

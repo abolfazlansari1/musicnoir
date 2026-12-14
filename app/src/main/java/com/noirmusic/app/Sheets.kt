@@ -1,7 +1,11 @@
 package com.noirmusic.app
 
 import android.content.Intent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,6 +15,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -23,6 +28,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -40,10 +46,12 @@ import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.PlaylistAdd
 import androidx.compose.material.icons.rounded.PlaylistPlay
 import androidx.compose.material.icons.rounded.QueueMusic
@@ -55,6 +63,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
@@ -99,7 +108,7 @@ private fun MenuItem(icon: ImageVector, label: String, tint: Color = N.text, onC
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TrackMenuSheet(track: MusicTrack, onDismiss: () -> Unit, onInfo: () -> Unit, onDelete: () -> Unit) {
+fun TrackMenuSheet(track: MusicTrack, onDismiss: () -> Unit, onInfo: () -> Unit, onDelete: () -> Unit, onEdit: () -> Unit = {}) {
     val vm = LocalVm.current
     val ui = LocalUi.current
     val ctx = LocalContext.current
@@ -120,6 +129,7 @@ fun TrackMenuSheet(track: MusicTrack, onDismiss: () -> Unit, onInfo: () -> Unit,
             MenuItem(Icons.Rounded.PlaylistPlay, "Play next") { vm.playNext(track); onDismiss() }
             MenuItem(Icons.Rounded.AddToQueue, "Add to queue") { vm.addToQueue(track); onDismiss() }
             MenuItem(Icons.Rounded.PlaylistAdd, "Add to playlist") { onDismiss(); ui.addToPlaylist(listOf(track)) }
+            MenuItem(Icons.Rounded.Edit, "Edit title & cover") { onDismiss(); onEdit() }
             val fav = vm.isFavorite(track.id)
             MenuItem(if (fav) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, if (fav) "Remove from favorites" else "Add to favorites") { vm.toggleFavorite(track); onDismiss() }
             MenuItem(Icons.Rounded.Album, "Go to album") { onDismiss(); ui.navigate(Route.Album(track.albumKey)) }
@@ -136,6 +146,54 @@ fun TrackMenuSheet(track: MusicTrack, onDismiss: () -> Unit, onInfo: () -> Unit,
             MenuItem(Icons.Rounded.Info, "Details") { onDismiss(); onInfo() }
             if (vm.canDelete()) MenuItem(Icons.Rounded.Delete, "Delete from device", tint = Color(0xFFFF6B6B)) { onDismiss(); onDelete() }
             Spacer(Modifier.height(10.dp))
+        }
+    }
+}
+
+/** Bottom sheet for editing a song's display title and cover without touching the audio file. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun EditTrackSheet(track: MusicTrack, onDismiss: () -> Unit) {
+    val vm = LocalVm.current
+    val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    var title by remember(track.id) { mutableStateOf(track.title) }
+    val pickCover = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) vm.setTrackCover(track, uri)
+    }
+    val launchPicker = { pickCover.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+    val hasCover = vm.hasCustomCover(track.id)
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet, containerColor = N.panel, shape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp), dragHandle = { BottomSheetDefaults.DragHandle(color = Color.White.copy(alpha = .18f)) }) {
+        Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = 20.dp)) {
+            Eyebrow("EDIT TRACK", color = N.accentSoft)
+            Spacer(Modifier.height(4.dp))
+            Text(t("Title and cover"), color = N.text, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+            Spacer(Modifier.height(16.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(108.dp).bounceClick(onClick = launchPicker)) {
+                    Artwork(track, Modifier.fillMaxSize(), px = 360, corner = 24.dp)
+                    Box(
+                        Modifier.align(Alignment.BottomEnd).padding(6.dp).size(34.dp).clip(CircleShape)
+                            .background(Color.Black.copy(alpha = .66f)).border(1.dp, Color.White.copy(alpha = .24f), CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) { Icon(Icons.Rounded.PhotoCamera, t("Change cover"), tint = Color.White, modifier = Modifier.size(18.dp)) }
+                }
+                Spacer(Modifier.width(16.dp))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    PillButton("Choose cover", launchPicker, icon = Icons.Rounded.PhotoCamera, primary = true)
+                    if (hasCover) PillButton("Remove cover", { vm.removeTrackCover(track) }, icon = Icons.Rounded.Close, primary = false)
+                }
+            }
+            Spacer(Modifier.height(18.dp))
+            OutlinedTextField(
+                title, { title = it }, label = { Text(t("Song title")) }, singleLine = true,
+                shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()
+            )
+            Text(t("The original file on your device is not modified."), color = N.muted, fontSize = 11.5.sp, modifier = Modifier.padding(top = 8.dp))
+            Spacer(Modifier.height(18.dp))
+            Row(Modifier.fillMaxWidth().padding(bottom = 22.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                PillButton("Cancel", onDismiss, Modifier.weight(1f), primary = false)
+                PillButton("Save", { if (vm.renameTrack(track, title)) onDismiss() }, Modifier.weight(1f), primary = true, enabled = title.isNotBlank())
+            }
         }
     }
 }
@@ -199,8 +257,8 @@ fun PlaylistPicker(tracks: List<MusicTrack>, onDismiss: () -> Unit) {
                     }
                 }
                 items(vm.playlists.keys.toList(), key = { it }) { name ->
-                    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp).clip(RoundedCornerShape(16.dp)).clickable { vm.addToPlaylist(name, tracks); onDismiss() }.padding(horizontal = 12.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(32.dp).clip(RoundedCornerShape(10.dp)).background(N.panel), contentAlignment = Alignment.Center) { Icon(Icons.Rounded.QueueMusic, null, tint = N.accent, modifier = Modifier.size(18.dp)) }
+                    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp).clip(RoundedCornerShape(16.dp)).clickable { vm.addToPlaylist(name, tracks); onDismiss() }.padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        PlaylistCover(name, vm.playlistTracks(name).firstOrNull(), Modifier.size(38.dp), px = 120, corner = 12.dp)
                         Spacer(Modifier.width(12.dp))
                         Text(name, color = N.text, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(Lang.num(vm.playlists[name]?.size ?: 0), color = N.muted, fontSize = 12.sp)
