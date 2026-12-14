@@ -19,10 +19,10 @@ import com.google.common.collect.ImmutableList
  */
 @UnstableApi
 class NoirNotificationProvider(context: Context) : DefaultMediaNotificationProvider(
-    DefaultMediaNotificationProvider.Builder(context)
-        .setChannelId(CHANNEL_ID)
-        .setChannelName(R.string.notification_channel_name)
-        .build()
+    context,
+    DefaultMediaNotificationProvider.NotificationIdProvider { DefaultMediaNotificationProvider.DEFAULT_NOTIFICATION_ID },
+    CHANNEL_ID,
+    R.string.notification_channel_name
 ) {
     init {
         setSmallIcon(R.drawable.ic_stat_noir)
