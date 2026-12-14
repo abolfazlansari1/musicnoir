@@ -2,6 +2,7 @@ package com.noirmusic.app
 
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -23,7 +24,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Email
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Lock
-import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -33,8 +33,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -60,10 +62,13 @@ fun AboutScreen(onBack: () -> Unit) {
         LazyColumn(flingBehavior = rememberSmoothFling(), contentPadding = PaddingValues(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             item {
                 Column(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Box(
-                        Modifier.size(96.dp).clip(CircleShape).background(Brush.linearGradient(listOf(N.accentSoft, N.accent))),
-                        contentAlignment = Alignment.Center
-                    ) { Icon(Icons.Rounded.MusicNote, null, tint = N.onAccent, modifier = Modifier.size(52.dp)) }
+                    Box(contentAlignment = Alignment.Center) {
+                        Box(Modifier.size(136.dp).background(Brush.radialGradient(listOf(N.accent.copy(alpha = .32f), Color.Transparent)), CircleShape))
+                        Image(
+                            painterResource(R.drawable.ic_app_icon), null,
+                            Modifier.size(104.dp).clip(RoundedCornerShape(26.dp))
+                        )
+                    }
                     Spacer(Modifier.height(14.dp))
                     Text(tx("Noir Music", "نوار موزیک"), color = N.text, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
                     Text(tf("Version %s", Lang.digits(version)), color = N.muted, fontSize = 13.sp, modifier = Modifier.padding(top = 2.dp))
