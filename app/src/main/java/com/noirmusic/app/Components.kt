@@ -36,6 +36,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -292,19 +293,20 @@ fun ShuffleRow(onShuffle: () -> Unit, subtitle: String? = null, modifier: Modifi
 
 @Composable
 fun EmptyState(icon: ImageVector = Icons.Rounded.LibraryMusic, title: String, subtitle: String, actionLabel: String? = null, onAction: () -> Unit = {}) {
+    val accent = N.accent
     Column(Modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 52.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.size(116.dp), contentAlignment = Alignment.Center) {
             Canvas(Modifier.size(116.dp)) {
-                drawCircle(N.accent.copy(alpha = .05f), radius = size.minDimension / 2)
-                drawCircle(N.accent.copy(alpha = .18f), radius = size.minDimension / 2 - 14.dp.toPx(), style = Stroke(1.dp.toPx()))
+                drawCircle(accent.copy(alpha = .05f), radius = size.minDimension / 2)
+                drawCircle(accent.copy(alpha = .18f), radius = size.minDimension / 2 - 14.dp.toPx(), style = Stroke(1.dp.toPx()))
                 drawCircle(Color.White.copy(alpha = .07f), radius = size.minDimension / 2 - 29.dp.toPx(), style = Stroke(1.dp.toPx()))
             }
             Box(
                 Modifier.size(52.dp).clip(RoundedCornerShape(18.dp))
-                    .background(Brush.linearGradient(listOf(N.accent.copy(alpha = .30f), N.accent.copy(alpha = .10f))))
-                    .border(1.dp, N.accent.copy(alpha = .28f), RoundedCornerShape(18.dp)),
+                    .background(Brush.linearGradient(listOf(accent.copy(alpha = .30f), accent.copy(alpha = .10f))))
+                    .border(1.dp, accent.copy(alpha = .28f), RoundedCornerShape(18.dp)),
                 contentAlignment = Alignment.Center
-            ) { Icon(icon, null, tint = N.accent, modifier = Modifier.size(25.dp)) }
+            ) { Icon(icon, null, tint = accent, modifier = Modifier.size(25.dp)) }
         }
         Spacer(Modifier.height(18.dp))
         Text(t(title), color = N.text, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp, textAlign = TextAlign.Center)

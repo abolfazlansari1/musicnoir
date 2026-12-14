@@ -66,10 +66,11 @@ fun AboutScreen(onBack: () -> Unit) {
         LazyColumn(flingBehavior = rememberSmoothFling(), contentPadding = PaddingValues(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             item {
                 Column(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    val accent = N.accent
                     Box(Modifier.size(150.dp), contentAlignment = Alignment.Center) {
                         Canvas(Modifier.size(150.dp)) {
-                            drawCircle(Brush.radialGradient(listOf(N.accent.copy(alpha = .34f), Color.Transparent)), radius = size.minDimension / 2)
-                            drawCircle(N.accent.copy(alpha = .22f), radius = size.minDimension / 2 - 4.dp.toPx(), style = Stroke(1.dp.toPx()))
+                            drawCircle(Brush.radialGradient(listOf(accent.copy(alpha = .34f), Color.Transparent)), radius = size.minDimension / 2)
+                            drawCircle(accent.copy(alpha = .22f), radius = size.minDimension / 2 - 4.dp.toPx(), style = Stroke(1.dp.toPx()))
                         }
                         Image(
                             painterResource(R.drawable.ic_app_icon), null,
