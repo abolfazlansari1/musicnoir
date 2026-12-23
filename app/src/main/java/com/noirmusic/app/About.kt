@@ -28,6 +28,7 @@ import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -90,7 +91,10 @@ fun AboutScreen(onBack: () -> Unit) {
                         Text(tf("Version %s", Lang.digits(version)), color = N.text.copy(alpha = .85f), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     }
                     Spacer(Modifier.height(12.dp))
-                    PillButton("Share app", { Myket.shareApp(ctx) }, icon = Icons.Rounded.Share, primary = false)
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        PillButton("Rate on Myket", { Myket.openRatePage(ctx) }, icon = Icons.Rounded.Star)
+                        PillButton("Share app", { Myket.shareApp(ctx) }, icon = Icons.Rounded.Share, primary = false)
+                    }
                 }
             }
             item {

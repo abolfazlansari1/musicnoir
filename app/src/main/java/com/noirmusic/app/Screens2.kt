@@ -10,6 +10,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.AudioFile
 import androidx.compose.material.icons.rounded.CloudUpload
 import androidx.compose.material.icons.rounded.DarkMode
@@ -32,6 +33,7 @@ import androidx.compose.material.icons.rounded.SettingsBackupRestore
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.Subtitles
+import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.TrendingUp
 import androidx.compose.material.icons.rounded.Vibration
 import androidx.compose.material.icons.rounded.VolumeOff
@@ -337,14 +339,6 @@ private fun NoirSwitch(checked: Boolean, onChange: (Boolean) -> Unit) {
     )
 }
 
-@Composable
-private fun SoonChip() {
-    val pill = RoundedCornerShape(50)
-    Box(Modifier.clip(pill).background(N.panel2).border(1.dp, Color.White.copy(alpha = .08f), pill).padding(horizontal = 9.dp, vertical = 4.dp)) {
-        Text(t("Coming soon"), color = N.muted, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
-    }
-}
-
 /** A setting row that opens an inline drop-down panel with a springy chevron and a smooth expand/collapse. */
 @Composable
 private fun ExpandableSetting(
@@ -544,18 +538,25 @@ fun SettingsScreen(state: LazyListState) {
         }
         item {
             SettingsCard("Myket") {
-                val active = Myket.ENABLED
                 SettingRow(
-                    "Rate on Myket",
-                    if (active) "Open the Myket page and rate Noir Music" else "Available after the app is published on Myket",
-                    icon = Icons.Rounded.Star, onClick = { Myket.openRatePage(ctx) }, enabled = active
-                ) { if (active) Icon(Icons.Rounded.OpenInNew, null, tint = N.muted, modifier = Modifier.size(18.dp)) else SoonChip() }
+                    "Rate on Myket", "Open the Myket page and rate Noir Music",
+                    icon = Icons.Rounded.Star, onClick = { Myket.openRatePage(ctx) }
+                ) { Icon(Icons.Rounded.OpenInNew, null, tint = N.muted, modifier = Modifier.size(18.dp)) }
                 SettingDivider()
                 SettingRow(
-                    "Noir Music on Myket",
-                    if (active) "Open the app page in Myket" else "Available after the app is published on Myket",
-                    icon = Icons.Rounded.OpenInNew, onClick = { Myket.openAppPage(ctx) }, enabled = active
-                ) { if (active) Icon(Icons.Rounded.ChevronRight, null, tint = N.muted, modifier = Modifier.mirrorRtl()) else SoonChip() }
+                    "Noir Music on Myket", "Open the app page in Myket",
+                    icon = Icons.Rounded.OpenInNew, onClick = { Myket.openAppPage(ctx) }
+                ) { Icon(Icons.Rounded.ChevronRight, null, tint = N.muted, modifier = Modifier.mirrorRtl()) }
+                SettingDivider()
+                SettingRow(
+                    "Check for updates", "Check Myket for a newer version",
+                    icon = Icons.Rounded.SystemUpdate, onClick = { Myket.checkUpdate(ctx) }
+                ) { Icon(Icons.Rounded.OpenInNew, null, tint = N.muted, modifier = Modifier.size(18.dp)) }
+                SettingDivider()
+                SettingRow(
+                    "More apps by the developer", "See the developer's apps in Myket",
+                    icon = Icons.Rounded.Apps, onClick = { Myket.openDeveloperApps(ctx) }
+                ) { Icon(Icons.Rounded.ChevronRight, null, tint = N.muted, modifier = Modifier.mirrorRtl()) }
             }
         }
         item {

@@ -251,5 +251,9 @@ val FaStrings: Map<String, String> = mapOf(
     "Open the Myket page and rate Noir Music" to "باز کردن صفحه برنامه در مایکت و ثبت امتیاز",
     "Open the app page in Myket" to "باز کردن صفحه برنامه در مایکت", "Coming soon" to "به‌زودی",
     "Artwork cache" to "حافظه موقت کاورها", "Artwork cache cleared" to "حافظه موقت کاورها پاک شد",
-    "Share Noir Music" to "هم‌رسانی نوار موزیک", "Tell your friends about the app" to "برنامه را به دوستانتان معرفی کنید", "Share app" to "هم‌رسانی برنامه"
+    "Share Noir Music" to "هم‌رسانی نوار موزیک", "Tell your friends about the app" to "برنامه را به دوستانتان معرفی کنید", "Share app" to "هم‌رسانی برنامه",
+
+    // 3.22 active Myket intents
+    "Check for updates" to "بررسی به‌روزرسانی", "Check Myket for a newer version" to "بررسی وجود نسخه جدید در مایکت",
+    "More apps by the developer" to "دیگر برنامه‌های توسعه‌دهنده", "See the developer's apps in Myket" to "مشاهده برنامه‌های توسعه‌دهنده در مایکت"
 )
